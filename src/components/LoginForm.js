@@ -10,7 +10,6 @@ function Login() {
         try {
             const data = await loginUser(email, password);
             console.log('Login successful', data);
-            // Rediriger vers une autre page ou faire autre chose après la connexion
         } catch (error) {
             console.error('Login failed', error);
         }

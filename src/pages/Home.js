@@ -1,12 +1,12 @@
 import React, { useState, useEffect } from 'react';
 import { fetchMatches } from '../services/api';
 import LoginForm from './LoginForm';
-import { useHistory } from 'react-router-dom';  // Pour rediriger après le logout
+import { useHistory } from 'react-router-dom';
 
 function Home() {
     const [matches, setMatches] = useState([]);
     const [isAuthenticated, setIsAuthenticated] = useState(false);
-    const history = useHistory();  // Pour la redirection après déconnexion
+    const history = useHistory();
 
     useEffect(() => {
         const token = localStorage.getItem('authToken');
@@ -26,9 +26,9 @@ function Home() {
     }, [isAuthenticated]);
 
     const handleLogout = () => {
-        localStorage.removeItem('authToken'); // Supprimer le token
-        setIsAuthenticated(false); // Mettre l'état à non authentifié
-        history.push('/login'); // Rediriger vers la page de connexion
+        localStorage.removeItem('authToken');
+        setIsAuthenticated(false);
+        history.push('/login');
     };
 
     return (
