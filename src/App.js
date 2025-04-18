@@ -1,13 +1,22 @@
-import React from 'react';
-import MatchesList from './components/MatchesList';
+import React, { useState } from 'react';
+import { BrowserRouter as Router, Route, Routes } from 'react-router-dom'; // Met à jour les imports
+import LoginPage from './pages/LoginPage';
+import MatchesPage from './pages/MatchesPage';
 
-const App = () => {
+function App() {
+    const [isAuthenticated, setIsAuthenticated] = useState(false);
+
     return (
-        <div>
-            <h1>Welcome to FootLiveTrack</h1>
-            <MatchesList />
-        </div>
+        <Router>
+            <Routes>
+                {/* Route pour la page de login */}
+                <Route path="/" element={<LoginPage setIsAuthenticated={setIsAuthenticated} />} />
+
+                {/* Route pour la page des matchs, accessible uniquement après connexion */}
+                <Route path="/matches" element={isAuthenticated ? <MatchesPage /> : <LoginPage setIsAuthenticated={setIsAuthenticated} />} />
+            </Routes>
+        </Router>
     );
-};
+}
 
 export default App;
