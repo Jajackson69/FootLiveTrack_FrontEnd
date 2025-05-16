@@ -1,0 +1,103 @@
+/* Home.module.css */
+
+/* Main container styles */
+.container {
+    background-color: #f7fafc;
+    min-height: 100vh;
+    padding: 16px;
+}
+
+/* Title styles */
+.title {
+    font-size: 2rem;
+    font-weight: bold;
+    text-align: center;
+    color: #e53e3e; /* Red color */
+    margin-bottom: 24px;
+}
+
+/* Logout button styles */
+.logoutButton {
+    margin-bottom: 16px;
+    background-color: #f56565;
+    color: white;
+    padding: 8px 16px;
+    border-radius: 8px;
+    cursor: pointer;
+    transition: background-color 0.3s ease;
+}
+
+.logoutButton:hover {
+    background-color: #e53e3e;
+}
+
+/* Match card container */
+.matchCard {
+    background-color: white;
+    border-radius: 12px;
+    box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+    overflow: hidden;
+    margin-bottom: 24px;
+}
+
+/* Match image container */
+.matchImage {
+    width: 100%;
+    height: 160px;
+    background-color: black;
+    position: relative;
+}
+
+.matchImage img {
+    object-fit: cover;
+    width: 100%;
+    height: 100%;
+    opacity: 0.8;
+}
+
+.matchImageOverlay {
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(to top, black, transparent);
+    padding: 16px;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+}
+
+/* Match title and details */
+.matchTitle {
+    font-size: 1.25rem;
+    font-weight: bold;
+    color: white;
+}
+
+.matchDetails {
+    font-size: 0.875rem;
+    color: #e2e8f0; /* Light gray */
+}
+
+/* Odds buttons container */
+.oddsContainer {
+    display: flex;
+    justify-content: space-around;
+    padding: 16px;
+    background-color: #fbd38d;
+    color: black;
+    font-weight: 600;
+    font-size: 0.875rem;
+}
+
+/* Odds buttons styles */
+.oddsButton {
+    padding: 8px 16px;
+    border-radius: 8px;
+    background-color: white;
+    cursor: pointer;
+    transition: background-color 0.3s ease;
+}
+
+.oddsButton:hover {
+    background-color: #edf2f7;
+}
+

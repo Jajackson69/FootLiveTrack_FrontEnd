@@ -1,18 +1,25 @@
-# Stage 1: Build the frontend application
-FROM node:16 AS builder
+# ── STAGE 1: compile React app ────────────────────────────────────────────
+FROM node:18-alpine AS builder
+
 WORKDIR /app
 
-# Copy package.json and package-lock.json first to leverage caching
+# cache deps
 COPY package*.json ./
+RUN npm ci
 
-# Install dependencies
-RUN npm install
-
-# Copy the rest of the frontend application code
+# copy source & build
 COPY . .
+RUN npm run build
 
-# Expose the port for the frontend (3000 for React development server)
-EXPOSE 3000
+# ── STAGE 2: serve with nginx ─────────────────────────────────────────────
+FROM nginx:stable-alpine
 
-# Start the React development server
-CMD ["npm", "start"]
+# remove default static
+RUN rm -rf /usr/share/nginx/html/*
+
+# copy build output
+COPY --from=builder /app/build /usr/share/nginx/html
+
+EXPOSE 80
+
+CMD ["nginx", "-g", "daemon off;"]

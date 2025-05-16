@@ -1,88 +1,63 @@
 import React, { useState } from 'react';
+import { useNavigate, Link } from 'react-router-dom';
 import axios from 'axios';
-import { useHistory } from 'react-router-dom';
+import styles from './RegisterPage.module.css';
 
-function RegisterPage({ setIsAuthenticated }) {
+export default function RegisterPage() {
     const [firstName, setFirstName] = useState('');
     const [lastName, setLastName] = useState('');
     const [email, setEmail] = useState('');
     const [password, setPassword] = useState('');
     const [errorMessage, setErrorMessage] = useState('');
-    const history = useHistory();
+    const navigate = useNavigate();
 
-    // Fonction pour gérer l'inscription
-    const handleRegister = async (e) => {
+    const handleRegister = async e => {
         e.preventDefault();
         try {
-            const response = await axios.post('http://localhost:8080/users/register', {
-                firstName,
-                lastName,
-                email,
-                password
+            await axios.post('http://localhost:8080/users/register', {
+                firstName, lastName, email, password
             });
-            if (response.status === 200) {
-                // Après l'inscription, redirige vers la page de connexion ou montre un message de succès
-                alert('Registration successful. Please check your email to verify your account.');
-                history.push('/login'); // Redirige vers la page de connexion
-            }
-        } catch (error) {
-            setErrorMessage('Registration failed: ' + error.response.data);
+            alert('Registration successful. Check your email to verify.');
+            navigate('/login');
+        } catch (err) {
+            setErrorMessage('Registration failed: ' + err.response?.data);
         }
     };
 
     return (
-        <div className="max-w-sm mx-auto p-4 bg-white rounded-lg shadow-lg">
-            <h2 className="text-2xl font-bold text-center mb-4">Register</h2>
-            <form onSubmit={handleRegister}>
-                <div className="mb-4">
-                    <label htmlFor="firstName" className="block text-sm font-semibold mb-2">First Name</label>
-                    <input
-                        type="text"
-                        id="firstName"
-                        className="w-full p-2 border border-gray-300 rounded"
-                        value={firstName}
-                        onChange={(e) => setFirstName(e.target.value)}
-                        required
-                    />
+        <div className={styles.landingPageContainer}>
+            <form onSubmit={handleRegister} className={styles.card}>
+                <h2 className={styles.title}>Sign Up</h2>
+                {errorMessage && <div className={styles.errorMessage}>{errorMessage}</div>}
+
+                {['First Name', 'Last Name', 'Email', 'Password'].map((label, i) => (
+                    <div key={i} className={styles.inputGroup}>
+                        <label className={styles.inputLabel}>{label}</label>
+                        <input
+                            type={label === 'Email' ? 'email' : label === 'Password' ? 'password' : 'text'}
+                            className={styles.inputField}
+                            value={[firstName, lastName, email, password][i]}
+                            onChange={e => [setFirstName, setLastName, setEmail, setPassword][i](e.target.value)}
+                            required
+                        />
+                    </div>
+                ))}
+
+                <button type="submit" className={`${styles.button} ${styles.registerBtn}`}>
+                    Create Account
+                </button>
+                
+                <div className={styles.registrationOption}>
+                    <Link to="/registration" className={`${styles.button} ${styles.wizardBtn}`}>
+                        Try our new step-by-step registration
+                    </Link>
                 </div>
-                <div className="mb-4">
-                    <label htmlFor="lastName" className="block text-sm font-semibold mb-2">Last Name</label>
-                    <input
-                        type="text"
-                        id="lastName"
-                        className="w-full p-2 border border-gray-300 rounded"
-                        value={lastName}
-                        onChange={(e) => setLastName(e.target.value)}
-                        required
-                    />
-                </div>
-                <div className="mb-4">
-                    <label htmlFor="email" className="block text-sm font-semibold mb-2">Email</label>
-                    <input
-                        type="email"
-                        id="email"
-                        className="w-full p-2 border border-gray-300 rounded"
-                        value={email}
-                        onChange={(e) => setEmail(e.target.value)}
-                        required
-                    />
-                </div>
-                <div className="mb-4">
-                    <label htmlFor="password" className="block text-sm font-semibold mb-2">Password</label>
-                    <input
-                        type="password"
-                        id="password"
-                        className="w-full p-2 border border-gray-300 rounded"
-                        value={password}
-                        onChange={(e) => setPassword(e.target.value)}
-                        required
-                    />
-                </div>
-                {errorMessage && <div className="text-red-500 text-sm">{errorMessage}</div>}
-                <button type="submit" className="w-full bg-blue-500 text-white p-2 rounded hover:bg-blue-600">Register</button>
+
+                <p className={styles.loginPrompt}>
+                    Already have an account?{' '}
+                    <Link to="/login" className={styles.linkText}>Log In</Link>
+                </p>
             </form>
         </div>
     );
 }
-
-export default RegisterPage;

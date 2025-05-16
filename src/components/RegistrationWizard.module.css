@@ -1,0 +1,410 @@
+/* RegistrationWizard.module.css */
+
+.container {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  background-color: #4a148c; /* Dark purple background */
+  color: white;
+}
+
+.header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 1rem;
+}
+
+.backButton {
+  background-color: #673ab7;
+  color: white;
+  padding: 0.5rem;
+  border-radius: 9999px;
+  border: none;
+  cursor: pointer;
+}
+
+.loginButton {
+  background-color: #673ab7;
+  color: white;
+  padding: 0.5rem 1.5rem;
+  border-radius: 0.5rem;
+  font-weight: bold;
+  border: none;
+  cursor: pointer;
+}
+
+.quitButton {
+  background-color: #673ab7;
+  color: white;
+  padding: 0.5rem 1.5rem;
+  border-radius: 0.5rem;
+  font-weight: bold;
+  border: none;
+  cursor: pointer;
+}
+
+.progressContainer {
+  flex: 1;
+  margin: 0 1rem;
+  background-color: #f8bbd0;
+  border-radius: 9999px;
+  height: 1rem;
+}
+
+.progressBar {
+  background-color: #e91e63;
+  height: 1rem;
+  border-radius: 9999px;
+}
+
+.content {
+  flex: 1;
+  padding: 1.5rem;
+}
+
+/* Welcome Step */
+.welcomeContainer {
+  text-align: center;
+}
+
+.welcomeHeader {
+  background-color: #e91e63;
+  width: 100%;
+  padding: 1rem 0;
+  margin-bottom: 2rem;
+}
+
+.welcomeTitle {
+  font-size: 1.5rem;
+  font-weight: bold;
+  color: white;
+}
+
+.welcomeSubtitle {
+  color: white;
+}
+
+.welcomeQuestion {
+  font-size: 1.25rem;
+  margin-bottom: 2rem;
+}
+
+.buttonGroup {
+  display: flex;
+  justify-content: center;
+  gap: 1rem;
+}
+
+.titleButton {
+  background-color: #e91e63;
+  color: white;
+  font-weight: bold;
+  padding: 0.5rem 2rem;
+  border-radius: 0.5rem;
+  border: none;
+  box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+  cursor: pointer;
+}
+
+.autocompleteContainer {
+  position: relative;
+  margin-bottom: 1rem;
+}
+
+.autocompleteDropdown {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  right: 0;
+  background-color: white;
+  border-radius: 0.5rem;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+  max-height: 200px;
+  overflow-y: auto;
+  z-index: 10;
+  margin-top: 4px;
+  border: 1px solid #ddd;
+}
+
+.autocompleteItem {
+  padding: 0.75rem 1rem;
+  cursor: pointer;
+  color: #333;
+  border-bottom: 1px solid #eee;
+}
+
+.autocompleteItem:hover {
+  background-color: #f5f5f5;
+}
+
+.autocompleteItem:last-child {
+  border-bottom: none;
+}
+
+.titleButton:hover {
+  background-color: #c2185b;
+  transform: translateY(-2px);
+}
+
+/* Form Steps */
+.stepTitle {
+  font-size: 1.25rem;
+  margin-bottom: 0.5rem;
+}
+
+.stepSubtitle {
+  font-size: 0.875rem;
+  color: #bdbdbd;
+  margin-bottom: 1.5rem;
+}
+
+.input {
+  width: 100%;
+  background-color: #d1d1d1;
+  color: #333;
+  padding: 0.75rem 1rem;
+  border-radius: 0.25rem;
+  margin-bottom: 1rem;
+  border: none;
+  outline: none;
+}
+
+.addButton {
+  background-color: #4caf50;
+  color: white;
+  padding: 0.5rem 1rem;
+  border-radius: 0.5rem;
+  margin-bottom: 1rem;
+  border: none;
+  cursor: pointer;
+}
+
+.nextButton {
+  width: 100%;
+  background-color: #e91e63;
+  color: white;
+  font-weight: bold;
+  padding: 0.75rem 1rem;
+  border-radius: 0.5rem;
+  margin-top: 2rem;
+  border: none;
+  cursor: pointer;
+}
+
+.nextButton:hover {
+  background-color: #c2185b;
+}
+
+.errorMessage {
+  color: #ff4d4f;
+  font-size: 0.875rem;
+  margin-bottom: 1rem;
+  padding: 0.5rem;
+  background-color: rgba(255, 77, 79, 0.1);
+  border-radius: 0.25rem;
+}
+
+/* Hide all Previous buttons */
+.prevButton {
+  display: none !important;
+}
+
+.skipButton {
+  width: 100%;
+  color: #e91e63;
+  padding: 0.5rem;
+  background: none;
+  border: none;
+  cursor: pointer;
+}
+
+/* Identity Step */
+.optionsContainer {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  margin-bottom: 2rem;
+}
+
+.optionButton {
+  width: 100%;
+  padding: 0.75rem 1rem;
+  border-radius: 0.5rem;
+  text-align: center;
+  margin-bottom: 0.75rem;
+  border: none;
+  cursor: pointer;
+}
+
+.optionButtonSelected {
+  background-color: #673ab7;
+  color: white;
+}
+
+.optionButtonUnselected {
+  background-color: white;
+  color: #333;
+}
+
+/* Password Step */
+.passwordContainer {
+  position: relative;
+  margin-bottom: 1.5rem;
+}
+
+.passwordInput {
+  width: 100%;
+  background-color: #d1d1d1;
+  color: #333;
+  padding: 0.75rem 1rem;
+  border-radius: 0.25rem;
+  border: none;
+  outline: none;
+}
+
+.passwordToggle {
+  position: absolute;
+  right: 0.75rem;
+  top: 50%;
+  transform: translateY(-50%);
+  color: #666;
+  background: none;
+  border: none;
+  cursor: pointer;
+}
+
+.passwordRequirement {
+  display: flex;
+  align-items: center;
+  margin-bottom: 0.5rem;
+}
+
+.requirementMet {
+  color: #4caf50;
+}
+
+.requirementUnmet {
+  color: #bdbdbd;
+}
+
+.checkmark {
+  margin-right: 0.5rem;
+}
+
+/* Address verification step */
+.verificationOption {
+  width: 100%;
+  background-color: #673ab7;
+  color: white;
+  padding: 1.5rem 1rem;
+  border-radius: 0.5rem;
+  text-align: center;
+  margin-bottom: 1rem;
+  border: none;
+  cursor: pointer;
+}
+
+.verificationOptionTitle {
+  font-weight: bold;
+}
+
+.verificationOptionSubtitle {
+  font-size: 1.25rem;
+  font-weight: bold;
+  margin: 0.5rem 0;
+}
+
+.verificationOptionDescription {
+  font-size: 0.875rem;
+}
+
+.divider {
+  text-align: center;
+  margin: 1rem 0;
+}
+
+/* Final step */
+.checkbox {
+  display: flex;
+  align-items: center;
+  background-color: #673ab7;
+  padding: 0.75rem;
+  border-radius: 0.5rem;
+  margin-bottom: 1rem;
+}
+
+.checkboxLabel {
+  flex: 1;
+  font-size: 0.875rem;
+}
+
+.checkboxInput {
+  height: 1.5rem;
+  width: 1.5rem;
+  border-radius: 0.25rem;
+  margin-left: 0.5rem;
+}
+
+.legalText {
+  font-size: 0.75rem;
+  color: #bdbdbd;
+  margin-bottom: 1.5rem;
+}
+
+.promoSection {
+  background-color: #673ab7;
+  padding: 1rem;
+  border-radius: 0.5rem;
+  margin-bottom: 1.5rem;
+}
+
+.promoTitle {
+  font-weight: 600;
+  margin-bottom: 0.5rem;
+}
+
+.promoOption {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.ageVerification {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 1rem;
+}
+
+.ageIcon {
+  width: 1.5rem;
+  height: 1.5rem;
+  background-color: #e91e63;
+  border-radius: 9999px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.ageText {
+  color: white;
+  font-size: 0.75rem;
+  font-weight: bold;
+}
+
+.createButton {
+  width: 100%;
+  background-color: #e91e63;
+  color: white;
+  font-weight: bold;
+  padding: 0.75rem 1rem;
+  border-radius: 0.5rem;
+  border: none;
+  cursor: pointer;
+}
+
+.createButton:disabled {
+  background-color: #9e9e9e;
+  cursor: not-allowed;
+}
