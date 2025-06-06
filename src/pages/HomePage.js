@@ -51,12 +51,12 @@ const HomePage = () => {
     const today = new Date();
     const tomorrow = new Date(today);
     tomorrow.setDate(tomorrow.getDate() + 1);
-    
+
     const match = new Date(matchDate);
-    
+
     return match.getDate() === tomorrow.getDate() &&
-           match.getMonth() === tomorrow.getMonth() &&
-           match.getFullYear() === tomorrow.getFullYear();
+        match.getMonth() === tomorrow.getMonth() &&
+        match.getFullYear() === tomorrow.getFullYear();
   };
 
   // Function to format match time
@@ -66,113 +66,113 @@ const HomePage = () => {
   };
 
   return (
-    <Layout>
-    <div className={styles.container}>
-      <div className={styles.header}>
-        <div className={styles.logo}>FootLiveTrack</div>
-        <div className={styles.headerRight}>
-          <button className={styles.balanceButton} onClick={() => navigate('/account')}>
-            <FaWallet className={styles.balanceIcon} />
-            {balance}€
-          </button>
-          <button className={styles.iconButton} onClick={handleBetsClick}>
-            <FaCheck />
-          </button>
-          <button className={styles.iconButton} onClick={handleProfileClick}>
-            <FaUser />
-          </button>
-        </div>
-      </div>
-
-      <div className={styles.matchesContainer}>
-        {loading ? (
-          <div className="text-center py-8">Loading matches...</div>
-        ) : (
-          matches.map((match) => (
-            <div 
-              key={match.id} 
-              className={styles.matchCard}
-              onClick={() => handleMatchClick(match.id)}
-            >
-              <div className={styles.matchHeader}>
-                <img 
-                  src={match.homeTeam.logoUrl || 'https://via.placeholder.com/80'} 
-                  alt={match.homeTeam.name} 
-                  className={styles.teamLogo}
-                />
-                
-                <div className={styles.scoreContainer}>
-                  {isTomorrow(match.startTime) && (
-                    <div className={styles.tomorrowLabel}>Tomorrow</div>
-                  )}
-                  <div className={styles.matchTime}>
-                    {formatMatchTime(match.startTime)}
-                  </div>
-                  <div className={styles.teamName}>{match.homeTeam.name}</div>
-                </div>
-                
-                <div className={styles.vs}>-</div>
-                
-                <div className={styles.scoreContainer}>
-                  <div className={styles.matchTime}>
-                    {match.status === 'LIVE' && match.currentMinute ? `${match.currentMinute}'` : ''}
-                  </div>
-                  <div className={styles.teamName}>{match.awayTeam.name}</div>
-                </div>
-                
-                <img 
-                  src={match.awayTeam.logoUrl || 'https://via.placeholder.com/80'} 
-                  alt={match.awayTeam.name} 
-                  className={styles.teamLogo}
-                />
-              </div>
-              
-              <div className={styles.betOptions}>
-                <div className={styles.betOption}>
-                  <div className={styles.betTeam}>{match.homeTeam.shortName || match.homeTeam.name}</div>
-                  <div className={styles.betOdds}>
-                    {match.odds && match.odds.homeWin ? match.odds.homeWin.toFixed(2) : '1.70'}
-                  </div>
-                  <div className={styles.progressBar}>
-                    <div 
-                      className={`${styles.progressFill} ${styles.homeProgress}`} 
-                      style={{ width: '40%' }}
-                    ></div>
-                  </div>
-                </div>
-                
-                <div className={styles.betOption}>
-                  <div className={styles.betTeam}>Draw</div>
-                  <div className={styles.betOdds}>
-                    {match.odds && match.odds.draw ? match.odds.draw.toFixed(2) : '3.45'}
-                  </div>
-                  <div className={styles.progressBar}>
-                    <div 
-                      className={`${styles.progressFill} ${styles.drawProgress}`} 
-                      style={{ width: '30%' }}
-                    ></div>
-                  </div>
-                </div>
-                
-                <div className={styles.betOption}>
-                  <div className={styles.betTeam}>{match.awayTeam.shortName || match.awayTeam.name}</div>
-                  <div className={styles.betOdds}>
-                    {match.odds && match.odds.awayWin ? match.odds.awayWin.toFixed(2) : '2.20'}
-                  </div>
-                  <div className={styles.progressBar}>
-                    <div 
-                      className={`${styles.progressFill} ${styles.awayProgress}`} 
-                      style={{ width: '30%' }}
-                    ></div>
-                  </div>
-                </div>
-              </div>
+      <Layout>
+        <div className={styles.container}>
+          <div className={styles.header}>
+            <div className={styles.logo}>FootLiveTrack</div>
+            <div className={styles.headerRight}>
+              <button className={styles.balanceButton} onClick={() => navigate('/account')}>
+                <FaWallet className={styles.balanceIcon} />
+                {balance}€
+              </button>
+              <button className={styles.iconButton} onClick={handleBetsClick}>
+                <FaCheck />
+              </button>
+              <button className={styles.iconButton} onClick={handleProfileClick}>
+                <FaUser />
+              </button>
             </div>
-          ))
-        )}
-      </div>
-    </div>
-    </Layout>
+          </div>
+
+          <div className={styles.matchesContainer}>
+            {loading ? (
+                <div className="text-center py-8">Loading matches...</div>
+            ) : (
+                matches.map((match) => (
+                    <div
+                        key={match.id}
+                        className={styles.matchCard}
+                        onClick={() => handleMatchClick(match.id)}
+                    >
+                      <div className={styles.matchHeader}>
+                        <img
+                            src={match.homeTeam.logoUrl || 'https://via.placeholder.com/80'}
+                            alt={match.homeTeam.name}
+                            className={styles.teamLogo}
+                        />
+
+                        <div className={styles.scoreContainer}>
+                          {isTomorrow(match.startTime) && (
+                              <div className={styles.tomorrowLabel}>Tomorrow</div>
+                          )}
+                          <div className={styles.matchTime}>
+                            {formatMatchTime(match.startTime)}
+                          </div>
+                          <div className={styles.teamName}>{match.homeTeam.name}</div>
+                        </div>
+
+                        <div className={styles.vs}>-</div>
+
+                        <div className={styles.scoreContainer}>
+                          <div className={styles.matchTime}>
+                            {match.status === 'LIVE' && match.currentMinute ? `${match.currentMinute}'` : ''}
+                          </div>
+                          <div className={styles.teamName}>{match.awayTeam.name}</div>
+                        </div>
+
+                        <img
+                            src={match.awayTeam.logoUrl || 'https://via.placeholder.com/80'}
+                            alt={match.awayTeam.name}
+                            className={styles.teamLogo}
+                        />
+                      </div>
+
+                      <div className={styles.betOptions}>
+                        <div className={styles.betOption}>
+                          <div className={styles.betTeam}>{match.homeTeam.shortName || match.homeTeam.name}</div>
+                          <div className={styles.betOdds}>
+                            {match.odds && match.odds.homeWin ? match.odds.homeWin.toFixed(2) : '1.70'}
+                          </div>
+                          <div className={styles.progressBar}>
+                            <div
+                                className={`${styles.progressFill} ${styles.homeProgress}`}
+                                style={{ width: '40%' }}
+                            ></div>
+                          </div>
+                        </div>
+
+                        <div className={styles.betOption}>
+                          <div className={styles.betTeam}>Draw</div>
+                          <div className={styles.betOdds}>
+                            {match.odds && match.odds.draw ? match.odds.draw.toFixed(2) : '3.45'}
+                          </div>
+                          <div className={styles.progressBar}>
+                            <div
+                                className={`${styles.progressFill} ${styles.drawProgress}`}
+                                style={{ width: '30%' }}
+                            ></div>
+                          </div>
+                        </div>
+
+                        <div className={styles.betOption}>
+                          <div className={styles.betTeam}>{match.awayTeam.shortName || match.awayTeam.name}</div>
+                          <div className={styles.betOdds}>
+                            {match.odds && match.odds.awayWin ? match.odds.awayWin.toFixed(2) : '2.20'}
+                          </div>
+                          <div className={styles.progressBar}>
+                            <div
+                                className={`${styles.progressFill} ${styles.awayProgress}`}
+                                style={{ width: '30%' }}
+                            ></div>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                ))
+            )}
+          </div>
+        </div>
+      </Layout>
   );
 };
 

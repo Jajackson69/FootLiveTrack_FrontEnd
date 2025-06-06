@@ -1,4 +1,3 @@
-// src/App.js
 import React from 'react';
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import { AuthProvider } from './context/AuthContext';
@@ -13,6 +12,10 @@ import MatchDetailPage from './pages/MatchDetailPage';
 import AccountPage from './pages/AccountPage';
 import HomePage from './pages/HomePage';
 import BetsPage from './pages/BetsPage';
+import ProfilePage from './pages/ProfilePage';
+import PaymentMethodsPage from "./pages/PaymentMethodsPage";
+import documentsPage from "./pages/DocumentsPage";
+import DocumentsPage from "./pages/DocumentsPage";
 
 function App() {
     return (
@@ -38,6 +41,30 @@ function App() {
                         element={
                             <ProtectedRoute>
                                 <Dashboard />
+                            </ProtectedRoute>
+                        }
+                    />
+                    <Route
+                        path="/profile"
+                        element={
+                            <ProtectedRoute>
+                                <ProfilePage />
+                            </ProtectedRoute>
+                        }
+                    />
+                    <Route
+                        path="/documents"
+                        element={
+                            <ProtectedRoute>
+                                <DocumentsPage />
+                            </ProtectedRoute>
+                        }
+                    />
+                    <Route
+                        path="/payment-methods"
+                        element={
+                            <ProtectedRoute>
+                                <PaymentMethodsPage />
                             </ProtectedRoute>
                         }
                     />

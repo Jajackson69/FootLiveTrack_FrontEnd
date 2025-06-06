@@ -1,163 +1,175 @@
-.container {
-  max-width: 1280px;
-  margin: 0 auto;
-  padding: 2rem 1rem;
+/* ===== Conteneur principal (fond sombre) ===== */
+.darkContainer {
+  background-color: #1e1e1e; /* gris très foncé */
+  color: white;
+  width: 100%;           /* prends toute la largeur disponible */
+  min-height: 100vh;     /* prends au moins toute la hauteur de la fenêtre */
+  margin: 0;             /* plus d’auto centering horizontal */
+  border-radius: 0;      /* coins carrés pour remplir tout l’écran */
+  overflow: hidden;
+  box-shadow: none;      /* plus d’ombre portée si tu veux un affichage "plein écran" */
+  font-family: 'Arial', sans-serif;
+  display: flex;
+  flex-direction: column;
+}
+
+
+/* ===== Header avec titre et (éventuelle) croix ===== */
+.header {
+  background-color: #2b2b2b;
+  padding: 1rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  position: relative;
 }
 
 .title {
-  font-size: 2.5rem;
-  font-weight: 800;
-  color: #e63946; /* betclic-red */
-  margin-bottom: 2rem;
-}
-
-.profileCard {
-  background: linear-gradient(to right, #4f46e5, #7e3af2);
-  padding: 2rem;
-  border-radius: 1rem;
-  box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
-  margin-bottom: 2rem;
-  color: white;
-}
-
-.profileTitle {
-  font-size: 1.5rem;
+  font-size: 1.75rem;
   font-weight: 700;
-  margin-bottom: 1.5rem;
+  margin: 0;
 }
 
-.profileGrid {
-  display: grid;
-  grid-template-columns: 1fr;
-  gap: 2rem;
+/* Optionnel : bouton «×» pour fermer/retour */
+.closeButton {
+  position: absolute;
+  left: 1rem;
+  top: 50%;
+  transform: translateY(-50%);
+  background: transparent;
+  border: none;
+  color: white;
+  font-size: 1.5rem;
+  cursor: pointer;
 }
 
-@media (min-width: 768px) {
-  .profileGrid {
-    grid-template-columns: 1fr 1fr;
-  }
+/* ===== Section Solde ===== */
+.balanceSection {
+  background-color: #1e1e1e;
+  padding: 1.5rem 1rem;
+  text-align: center;
 }
 
-.profileItem {
-  background-color: rgba(255, 255, 255, 0.1);
-  padding: 1.5rem;
-  border-radius: 0.75rem;
-  backdrop-filter: blur(4px);
-}
-
-.profileLabel {
-  color: rgba(255, 255, 255, 0.7);
-  font-size: 0.875rem;
+.balanceAmount {
+  font-size: 2.5rem;
+  font-weight: 700;
   margin-bottom: 0.5rem;
 }
 
-.profileValue {
-  font-weight: 700;
+.retrievableText {
+  font-size: 0.875rem;
+  margin-bottom: 1rem;
+  opacity: 0.8;
+}
+
+.balanceActions {
+  display: flex;
+  gap: 0.5rem;
+  justify-content: center;
+}
+
+.retrieveButton,
+.depositButton {
+  flex: 1;
+  padding: 0.75rem 0;
+  border-radius: 0.5rem;
+  font-weight: 600;
+  border: none;
+  cursor: pointer;
+  transition: background-color 0.2s;
+}
+
+.retrieveButton {
+  background-color: white;
+  color: #1e1e1e;
+}
+
+.retrieveButton:hover {
+  background-color: #e0e0e0;
+}
+
+.depositButton {
+  background-color: #e63946; /* rouge vif */
+  color: white;
+}
+
+.depositButton:hover {
+  background-color: #c32b36;
+}
+
+/* ===== Section Menu « Manage my account » ===== */
+.menuSection {
+  background-color: #282828;
+  padding: 1rem;
+}
+
+.menuTitle {
   font-size: 1.25rem;
+  font-weight: 600;
+  margin-bottom: 0.75rem;
 }
 
-.statusIndicator {
+.menuList {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+
+.menuItem + .menuItem {
+  margin-top: 0.5rem;
+}
+
+.menuItem {
+  background-color: #1e1e1e;
+  border-radius: 0.5rem;
+  overflow: hidden;
+}
+
+.menuLink {
   display: flex;
+  justify-content: space-between;
   align-items: center;
-}
-
-.statusDot {
-  display: inline-block;
-  width: 0.75rem;
-  height: 0.75rem;
-  background-color: #4ade80;
-  border-radius: 9999px;
-  margin-right: 0.5rem;
-}
-
-.profileActions {
-  margin-top: 1.5rem;
-  display: flex;
-  justify-content: flex-end;
-}
-
-.editButton {
-  background-color: white;
-  color: #4f46e5;
-  font-weight: 700;
-  padding: 0.5rem 1.5rem;
-  border-radius: 0.5rem;
-  transition: background-color 0.3s;
+  width: 100%;
+  background: none;
   border: none;
-  cursor: pointer;
-}
-
-.editButton:hover {
-  background-color: #f3f4f6;
-}
-
-.gridContainer {
-  display: grid;
-  grid-template-columns: 1fr;
-  gap: 2rem;
-}
-
-@media (min-width: 1024px) {
-  .gridContainer {
-    grid-template-columns: 1fr 1fr;
-  }
-}
-
-.historyCard {
-  background-color: white;
-  padding: 2rem;
-  border-radius: 1rem;
-  box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
-  border-top: 8px solid #10b981;
-  margin-top: 2rem;
-}
-
-.securityCard {
-  background-color: white;
-  padding: 2rem;
-  border-radius: 1rem;
-  box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
-  border-top: 8px solid #3b82f6;
-  margin-top: 2rem;
-}
-
-.cardTitle {
-  font-size: 1.5rem;
-  font-weight: 700;
-  margin-bottom: 1rem;
-}
-
-.cardDescription {
-  color: #4b5563;
-  margin-bottom: 1rem;
-}
-
-.historyButton {
-  background-color: #10b981;
   color: white;
-  font-weight: 700;
-  padding: 0.75rem 1.5rem;
-  border-radius: 0.5rem;
-  transition: background-color 0.3s;
-  border: none;
+  padding: 0.75rem 1rem;
+  font-size: 1rem;
+  text-align: left;
   cursor: pointer;
+  text-decoration: none;
 }
 
-.historyButton:hover {
-  background-color: #059669;
+/* Flèche « > » à droite */
+.menuLink::after {
+  content: '›';
+  font-size: 1.25rem;
+  opacity: 0.6;
 }
 
-.securityButton {
-  background-color: #3b82f6;
+/* Interaction sur les items */
+.menuLink:hover {
+  background-color: #383838;
+}
+
+/* ===== Bouton Déconnexion ===== */
+.disconnectSection {
+  background-color: #282828;
+  padding: 1rem;
+  text-align: center;
+}
+
+.disconnectButton {
+  background-color: #3b82f6; /* bleu */
   color: white;
-  font-weight: 700;
   padding: 0.75rem 1.5rem;
-  border-radius: 0.5rem;
-  transition: background-color 0.3s;
   border: none;
+  border-radius: 0.5rem;
+  font-weight: 600;
   cursor: pointer;
+  transition: background-color 0.2s;
 }
 
-.securityButton:hover {
+.disconnectButton:hover {
   background-color: #2563eb;
 }

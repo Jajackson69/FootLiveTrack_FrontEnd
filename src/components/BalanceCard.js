@@ -11,13 +11,13 @@ const BalanceCard = () => {
     const [paymentMethods, setPaymentMethods] = useState([]);
     const [selectedPaymentMethod, setSelectedPaymentMethod] = useState('');
     const [showAddFunds, setShowAddFunds] = useState(false);
-    const { user, token } = useContext(AuthContext);
+    const { user, token, isAuthenticated, fetchUserData } = useContext(AuthContext);
 
-    // Check if user is authenticated by verifying both the token and sessionStorage
-    const userIsLoggedIn = !!token || !!sessionStorage.getItem('authToken');
+
+    const userIsLoggedIn = isAuthenticated || !!token || !!sessionStorage.getItem('authToken');
 
     useEffect(() => {
-        const fetchUserData = async () => {
+        const loadBalanceData = async () => {
             if (!userIsLoggedIn) {
                 setIsLoading(false);
                 return;
@@ -27,17 +27,25 @@ const BalanceCard = () => {
                 setIsLoading(true);
                 setError('');
                 
-                // Fetch balance
-                const userId = user?.id || 'current';
-                const balanceData = await getBalance(userId);
-                setBalance(balanceData.balance || 0);
+
+                if (user && typeof user.balance !== 'undefined') {
+                    console.log('Using balance from user object:', user.balance);
+                    setBalance(user.balance);
+                } else {
+
+                    const userId = user?.id || 'current';
+                    const balanceData = await getBalance(userId);
+                    setBalance(balanceData.balance || 0);
+                }
                 
-                // Fetch payment methods
-                const methods = await getPaymentMethodsByUserId(userId);
-                setPaymentMethods(methods || []);
-                
-                if (methods && methods.length > 0) {
-                    setSelectedPaymentMethod(methods[0].id);
+                // Fetch payment methods if user exists
+                if (user && user.id) {
+                    const methods = await getPaymentMethodsByUserId(user.id);
+                    setPaymentMethods(methods || []);
+                    
+                    if (methods && methods.length > 0) {
+                        setSelectedPaymentMethod(methods[0].id);
+                    }
                 }
             } catch (error) {
                 console.error('Error fetching user data:', error);
@@ -47,7 +55,7 @@ const BalanceCard = () => {
             }
         };
 
-        fetchUserData();
+        loadBalanceData();
     }, [user, userIsLoggedIn]);
 
     const handleAddFunds = async (e) => {
@@ -69,9 +77,12 @@ const BalanceCard = () => {
                 await addFunds(user.id, parseFloat(amount));
             }
             
-            // Refresh balance
+
             const balanceData = await getBalance(user.id);
             setBalance(balanceData.balance || 0);
+            
+
+            fetchUserData();
             
             setSuccess(`Successfully added €${parseFloat(amount).toFixed(2)} to your balance`);
             setAmount('');
@@ -84,10 +95,38 @@ const BalanceCard = () => {
         }
     };
 
-    if (!user || !user.id) {
+    if (!userIsLoggedIn) {
         return (
             <div className="bg-yellow-100 border border-yellow-400 text-yellow-700 px-4 py-3 rounded-lg">
                 Please log in to view your balance.
+            </div>
+        );
+    }
+    
+    if (isLoading) {
+        return (
+            <div className="bg-white rounded-2xl shadow-lg p-6 mb-6">
+                <h3 className="text-xl font-bold text-gray-800 mb-4">Your Balance</h3>
+                <div className="flex items-center justify-center p-4 bg-gray-50 rounded-xl">
+                    <span className="text-lg font-medium text-gray-500">Loading your balance...</span>
+                </div>
+            </div>
+        );
+    }
+    
+    if (!user) {
+        return (
+            <div className="bg-white rounded-2xl shadow-lg p-6 mb-6">
+                <h3 className="text-xl font-bold text-gray-800 mb-4">Your Balance</h3>
+                <div className="bg-yellow-100 border border-yellow-400 text-yellow-700 px-4 py-3 rounded-lg">
+                    <p>Unable to retrieve your information. Please refresh the page or log in again.</p>
+                    <button 
+                        onClick={fetchUserData}
+                        className="mt-2 bg-yellow-500 hover:bg-yellow-600 text-white px-4 py-2 rounded-lg text-sm font-medium transition-colors"
+                    >
+                        Refresh Data
+                    </button>
+                </div>
             </div>
         );
     }
@@ -118,9 +157,15 @@ const BalanceCard = () => {
             
             <div className="flex items-center justify-center p-4 bg-gray-50 rounded-xl mb-4">
                 <span className="text-4xl font-bold text-betclic-red">
-                    {isLoading ? 'Loading...' : `€${balance.toFixed(2)}`}
+                    {isLoading ? 'Loading...' : (balance !== null ? `€${balance.toFixed(2)}` : 'Unavailable')}
                 </span>
             </div>
+            
+            {user && (
+                <div className="text-center mb-4">
+                    <p className="text-gray-600">Welcome, <span className="font-semibold">{user.firstName || (user.names && user.names[0]) || 'User'}</span></p>
+                </div>
+            )}
             
             {showAddFunds && (
                 <form onSubmit={handleAddFunds} className="mt-4 space-y-4">

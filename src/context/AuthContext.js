@@ -11,7 +11,7 @@ export function AuthProvider({ children }) {
     const [isAuthenticated, setIsAuthenticated] = useState(false);
     const navigate = useNavigate();
 
-    // Check if token is expired
+
     const isTokenExpired = () => {
         try {
             const expiration = sessionStorage.getItem('tokenExpiration');
@@ -27,18 +27,18 @@ export function AuthProvider({ children }) {
             console.log('Token expiration check:', {
                 expirationTime,
                 currentTime,
-                timeLeft: (expirationTime - currentTime) / 1000 / 60, // minutes left
+                timeLeft: (expirationTime - currentTime) / 1000 / 60,
                 isExpired
             });
             
             return isExpired;
         } catch (error) {
             console.error('Error checking token expiration:', error);
-            return true; // Consider expired on error
+            return true;
         }
     };
 
-    // Initialize auth state from sessionStorage
+
     useEffect(() => {
         const initAuth = async () => {
             const storedToken = sessionStorage.getItem('authToken');
@@ -54,7 +54,7 @@ export function AuthProvider({ children }) {
                 setToken(storedToken);
                 setIsAuthenticated(true);
                 
-                // Try to use stored user data first for faster UI loading
+
                 if (storedUser) {
                     try {
                         const userData = JSON.parse(storedUser);
@@ -65,11 +65,11 @@ export function AuthProvider({ children }) {
                     }
                 }
                 
-                // Then fetch fresh user data from the server
+
                 console.log('Fetching fresh user data from server');
                 await fetchUserData();
             } else if (storedToken && isTokenExpired()) {
-                // Token expired, clear auth state
+
                 console.log('Token expired, logging out');
                 clearAuthData();
             } else {
@@ -81,7 +81,7 @@ export function AuthProvider({ children }) {
         
         initAuth();
         
-        // Set up a timer to check token expiration periodically
+
         const tokenCheckInterval = setInterval(() => {
             if (token && isTokenExpired()) {
                 console.log('Token expired during session, logging out');
@@ -89,7 +89,18 @@ export function AuthProvider({ children }) {
             }
         }, 60000); // Check every minute
         
-        return () => clearInterval(tokenCheckInterval);
+
+        const userDataRefreshInterval = setInterval(() => {
+            if (token && isAuthenticated && !isTokenExpired()) {
+                console.log('Refreshing user data');
+                fetchUserData();
+            }
+        }, 300000); // Refresh every 5 minutes
+        
+        return () => {
+            clearInterval(tokenCheckInterval);
+            clearInterval(userDataRefreshInterval);
+        };
     }, []);
 
     const fetchUserData = async () => {
@@ -101,66 +112,70 @@ export function AuthProvider({ children }) {
             
             if (userData) {
                 setUser(userData);
-                // Update stored user data
+                setIsAuthenticated(true);
+
                 sessionStorage.setItem('userData', JSON.stringify(userData));
                 console.log('User data stored in sessionStorage');
+                return userData;
             } else {
                 console.error('Received empty user data from API');
+                return null;
             }
         } catch (error) {
             console.error('Error fetching user data:', error);
             console.error('Error details:', error.response || error.message || error);
             
-            // If token is invalid, clear auth state
             if (error.response && error.response.status === 401) {
                 console.log('Unauthorized error (401), clearing auth data');
                 clearAuthData();
             } else {
-                // For other errors, don't clear auth - might be a temporary network issue
                 console.log('Non-auth related error, keeping auth state');
             }
+            return null;
         } finally {
             setLoading(false);
         }
     };
 
-    const login = (t, userData = null, expiresIn = null) => {
+    const login = async (t, userData = null, expiresIn = null) => {
         sessionStorage.setItem('authToken', t);
 
         const expiration = expiresIn || 24 * 60 * 60 * 1000;
         const expirationTime = new Date().getTime() + expiration;
         sessionStorage.setItem('tokenExpiration', expirationTime);
 
-        if (userData) {
+        setToken(t);
+        setIsAuthenticated(true);
+
+
+        let userInfo = userData;
+        if (!userData) {
+            userInfo = await fetchUserData();
+        } else {
             sessionStorage.setItem('userData', JSON.stringify(userData));
             setUser(userData);
         }
 
-        setToken(t);
-        setIsAuthenticated(true);
 
-        if (!userData) {
-            fetchUserData();
-        }
-
-        // 🔥 Redirection dynamique selon le rôle
-        const role = userData?.role?.toLowerCase(); // par exemple: 'admin' ou 'user'
+        const role = userInfo?.role?.toLowerCase();
         if (role === 'admin') {
             navigate('/dashboard');
         } else {
             navigate('/home');
         }
+        
+        return userInfo;
     };
 
     const clearAuthData = () => {
         console.log('Clearing all authentication data');
         
-        // Nettoyer le sessionStorage
+
         sessionStorage.removeItem('authToken');
         sessionStorage.removeItem('tokenExpiration');
         sessionStorage.removeItem('userData');
         
-        // Ru00e9initialiser l'u00e9tat local
+
         setToken(null);
         setUser(null);
         setIsAuthenticated(false);
@@ -185,8 +200,8 @@ export function AuthProvider({ children }) {
             isAuthenticated, 
             login, 
             logout,
-            fetchUserData, // Expose this to allow manual refresh of user data
-            isTokenExpired // Expose this to allow components to check token status
+            fetchUserData,
+            isTokenExpired
         }}>
             {children}
         </AuthContext.Provider>

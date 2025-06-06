@@ -8,14 +8,57 @@ import MatchesList from '../components/MatchesList';
 import styles from './Dashboard.module.css';
 
 export default function Dashboard() {
-    const { user } = useContext(AuthContext);
+    const { user, isAuthenticated, loading, fetchUserData } = useContext(AuthContext);
     const [activeBets, setActiveBets] = useState(0);
     const [notifications, setNotifications] = useState(3); // Placeholder
+    const [isRefreshing, setIsRefreshing] = useState(false);
+
+    // Function to refresh user data
+    const refreshUserData = async () => {
+        setIsRefreshing(true);
+        try {
+            await fetchUserData();
+        } catch (error) {
+            console.error('Error refreshing user data:', error);
+        } finally {
+            setIsRefreshing(false);
+        }
+    };
+
+    // Effect to fetch user data on component mount if needed
+    useEffect(() => {
+        if (isAuthenticated && !user) {
+            refreshUserData();
+        }
+    }, [isAuthenticated, user]);
 
     return (
         <Layout>
             <div className={styles.container}>
-                <h2 className={styles.title}>Dashboard</h2>
+                <div className={styles.dashboardHeader}>
+                    <h2 className={styles.title}>Dashboard</h2>
+                    {isAuthenticated && (
+                        <button 
+                            onClick={refreshUserData} 
+                            className={styles.refreshButton}
+                            disabled={isRefreshing || loading}
+                        >
+                            {isRefreshing ? 'Refreshing...' : 'Refresh Data'}
+                        </button>
+                    )}
+                </div>
+                
+                {!isAuthenticated && (
+                    <div className={styles.authWarning}>
+                        <p>Please log in to view your dashboard information.</p>
+                    </div>
+                )}
+                
+                {loading && (
+                    <div className={styles.loadingIndicator}>
+                        <p>Loading your dashboard...</p>
+                    </div>
+                )}
                 
                 <div className={styles.gridContainer}>
                     {/* Left column - Balance and Stats */}

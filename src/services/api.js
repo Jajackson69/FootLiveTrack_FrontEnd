@@ -3,7 +3,7 @@ import axios from 'axios';
 const API_URL = 'http://localhost:8080/api';
 const USER_API_URL = 'http://localhost:8080/users';
 
-// Add token during requests and check expiration
+
 axios.interceptors.request.use(
     (config) => {
         const token = sessionStorage.getItem('authToken');
@@ -12,13 +12,13 @@ axios.interceptors.request.use(
 
         if (token && expiration) {
             if (now > expiration) {
-                // Token expired, remove from storage and reject request
+
                 sessionStorage.removeItem('authToken');
                 sessionStorage.removeItem('tokenExpiration');
                 sessionStorage.removeItem('userData');
                 return Promise.reject(new Error('Token expired. Please log in again.'));
             } else {
-                // Token valid, add to headers
+
                 config.headers['Authorization'] = `Bearer ${token}`;
             }
         }
@@ -29,7 +29,7 @@ axios.interceptors.request.use(
     }
 );
 
-// Authentication APIs
+
 export const registerUser = async (userData) => {
     try {
         console.log('API call: Attempting to register user with data structure:', Object.keys(userData));
@@ -105,30 +105,79 @@ export const checkEmailExists = async (email) => {
 };
 
 export const getCurrentUser = async () => {
+    console.log('getCurrentUser called');
     try {
         const token = sessionStorage.getItem('authToken');
+        console.log('Token from sessionStorage:', token ? 'Token exists' : 'No token found');
+        
         if (!token) {
-            console.error('No auth token found in sessionStorage');
-            throw new Error('No authentication token available');
+            const error = new Error('No authentication token available');
+            error.code = 'NO_TOKEN';
+            throw error;
+        }
+
+        // Vérifier si le token a expiré
+        const expiration = sessionStorage.getItem('tokenExpiration');
+        if (expiration) {
+            const expirationTime = parseInt(expiration);
+            const currentTime = new Date().getTime();
+            if (currentTime > expirationTime) {
+                console.warn('Token has expired');
+                const error = new Error('Authentication token has expired');
+                error.code = 'TOKEN_EXPIRED';
+                throw error;
+            }
         }
 
         const config = {
             headers: {
-                Authorization: `Bearer ${token}`
-            }
+                'Content-Type': 'application/json',
+                'Authorization': `Bearer ${token}`
+            },
+            timeout: 10000 // 10 secondes de timeout
         };
 
-        console.log('Making API request to fetch current user with token');
+        console.log('Fetching user data from:', `${USER_API_URL}/me`);
         const response = await axios.get(`${USER_API_URL}/me`, config);
-        console.log('Current user data received:', response.data);
-        return response.data;
-    } catch (error) {
-        console.error('Error fetching current user', error);
-        if (error.response) {
-            console.error('Response status:', error.response.status);
-            console.error('Response data:', error.response.data);
+        
+        console.log('User data received:', response.data);
+        
+        if (!response.data) {
+            const error = new Error('No user data received');
+            error.code = 'NO_USER_DATA';
+            throw error;
         }
-        throw error;
+        
+        // Mettre à jour le sessionStorage avec les nouvelles données
+        sessionStorage.setItem('userData', JSON.stringify(response.data));
+        
+        return response.data;
+        
+    } catch (error) {
+        console.error('Error in getCurrentUser:', {
+            message: error.message,
+            code: error.code,
+            response: error.response ? {
+                status: error.response.status,
+                statusText: error.response.statusText,
+                data: error.response.data
+            } : 'No response',
+            request: error.request ? 'Request was made but no response received' : 'No request was made'
+        });
+        
+        // Nettoyer les données de session en cas d'erreur d'authentification
+        if (error.response && error.response.status === 401) {
+            console.log('Clearing session data due to 401 Unauthorized');
+            sessionStorage.removeItem('authToken');
+            sessionStorage.removeItem('tokenExpiration');
+            sessionStorage.removeItem('userData');
+        }
+        
+        // Propager l'erreur avec plus de contexte
+        const enhancedError = new Error(error.message || 'Failed to fetch user data');
+        enhancedError.code = error.code || (error.response ? 'API_ERROR' : 'NETWORK_ERROR');
+        enhancedError.status = error.response?.status;
+        throw enhancedError;
     }
 };
 
@@ -341,7 +390,85 @@ export const getWonBets = async (userId) => {
         const response = await axios.get(`${API_URL}/bets/won/${userId}`);
         return response.data;
     } catch (error) {
-        console.error(`Error fetching won bets for user ID ${userId}`, error);
+        console.error('Error fetching won bets', error);
         throw error;
+    }
+};
+
+export const getUserProfile = async () => {
+    console.log('getUserProfile called');
+    try {
+        const token = sessionStorage.getItem('authToken');
+        console.log('Token from sessionStorage:', token ? 'Token exists' : 'No token found');
+        
+        if (!token) {
+            const error = new Error('No authentication token available');
+            error.code = 'NO_TOKEN';
+            throw error;
+        }
+
+        // Vérifier si le token a expiré
+        const expiration = sessionStorage.getItem('tokenExpiration');
+        if (expiration) {
+            const expirationTime = parseInt(expiration);
+            const currentTime = new Date().getTime();
+            if (currentTime > expirationTime) {
+                console.warn('Token has expired');
+                const error = new Error('Authentication token has expired');
+                error.code = 'TOKEN_EXPIRED';
+                throw error;
+            }
+        }
+
+        const config = {
+            headers: {
+                'Content-Type': 'application/json',
+                'Authorization': `Bearer ${token}`
+            },
+            timeout: 10000 // 10 secondes de timeout
+        };
+
+        console.log('Fetching user profile from:', `${USER_API_URL}/profile`);
+        const response = await axios.get(`${USER_API_URL}/profile`, config);
+        
+        console.log('User profile received:', response.data);
+        
+        if (!response.data) {
+            const error = new Error('No user profile data received');
+            error.code = 'NO_PROFILE_DATA';
+            throw error;
+        }
+        
+        // Mettre à jour le sessionStorage avec les nouvelles données de profil
+        sessionStorage.setItem('userProfile', JSON.stringify(response.data));
+        
+        return response.data;
+        
+    } catch (error) {
+        console.error('Error in getUserProfile:', {
+            message: error.message,
+            code: error.code,
+            response: error.response ? {
+                status: error.response.status,
+                statusText: error.response.statusText,
+                data: error.response.data
+            } : 'No response',
+            request: error.request ? 'Request was made but no response received' : 'No request was made'
+        });
+        
+        // Nettoyer les données de session en cas d'erreur d'authentification
+        if (error.response && error.response.status === 401) {
+            console.log('Clearing session data due to 401 Unauthorized');
+            sessionStorage.removeItem('authToken');
+            sessionStorage.removeItem('tokenExpiration');
+            sessionStorage.removeItem('userData');
+            sessionStorage.removeItem('userProfile');
+        }
+        
+        // Propager l'erreur avec plus de contexte
+        const enhancedError = new Error(error.message || 'Failed to fetch user profile');
+        enhancedError.code = error.code || (error.response ? 'API_ERROR' : 'NETWORK_ERROR');
+        enhancedError.status = error.response?.status;
+        throw enhancedError;
     }
 };

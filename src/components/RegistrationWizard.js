@@ -1,7 +1,22 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import styles from './RegistrationWizard.module.css';
-import { FaEye, FaEyeSlash, FaPlus, FaMinus, FaUpload, FaCheck, FaArrowLeft } from 'react-icons/fa';
+import { 
+  FaEye, 
+  FaEyeSlash, 
+  FaPlus, 
+  FaMinus, 
+  FaUpload, 
+  FaCheck, 
+  FaTimes,
+  FaArrowLeft,
+  FaUser,
+  FaEnvelope,
+  FaPhone,
+  FaMapMarkerAlt,
+  FaIdCard,
+  FaLock
+} from 'react-icons/fa';
 import { countries, cities } from '../data/countries';
 import { registerUser, checkEmailExists } from '../services/api';
 
@@ -31,6 +46,1371 @@ const WelcomeStep = ({ onNext }) => (
       </div>
     </div>
 );
+
+// Combined step 1: Personal Information (Names, Gender, Birth Date, Birthplace)
+const PersonalInfoStep = ({ formData, setFormData, onNext, onPrev }) => {
+  // State for names
+  const [names, setNames] = useState(formData.names || [{ value: formData.firstName || '', placeholder: '1st Name' }]);
+  const [familyName, setFamilyName] = useState(formData.familyName || '');
+  
+  // State for birth date
+  const [birthDate, setBirthDate] = useState(formData.birthDate || '');
+  const [birthDateError, setBirthDateError] = useState('');
+  
+  // State for birthplace
+  const [birthCountry, setBirthCountry] = useState(formData.birthCountry || '');
+  const [birthCity, setBirthCity] = useState(formData.birthCity || '');
+  const [filteredCountries, setFilteredCountries] = useState([]);
+  const [filteredCities, setFilteredCities] = useState([]);
+  const [showCountryDropdown, setShowCountryDropdown] = useState(false);
+  const [showCityDropdown, setShowCityDropdown] = useState(false);
+  
+  // Refs for dropdowns
+  const countryDropdownRef = useRef(null);
+  const cityDropdownRef = useRef(null);
+  
+  // State for errors
+  const [nameError, setNameError] = useState('');
+  const [familyNameError, setFamilyNameError] = useState('');
+  const [birthplaceError, setBirthplaceError] = useState('');
+  
+  // Handle outside clicks for dropdowns
+  useEffect(() => {
+    const handleClickOutside = (event) => {
+      if (countryDropdownRef.current && !countryDropdownRef.current.contains(event.target)) {
+        setShowCountryDropdown(false);
+      }
+      if (cityDropdownRef.current && !cityDropdownRef.current.contains(event.target)) {
+        setShowCityDropdown(false);
+      }
+    };
+
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => {
+      document.removeEventListener('mousedown', handleClickOutside);
+    };
+  }, []);
+
+  // Name functions
+  const handleNameChange = (index, value) => {
+    const newNames = [...names];
+    newNames[index].value = value;
+    setNames(newNames);
+    setNameError('');
+  };
+
+  const addNameField = () => {
+    if (names.length >= 5) {
+      setNameError('Maximum 5 names allowed');
+      return;
+    }
+    setNameError('');
+    setNames([...names, { value: '', placeholder: `${names.length + 1}${getOrdinalSuffix(names.length + 1)} Name` }]);
+  };
+
+  const getOrdinalSuffix = (num) => {
+    const j = num % 10;
+    const k = num % 100;
+    if (j === 1 && k !== 11) return 'st';
+    if (j === 2 && k !== 12) return 'nd';
+    if (j === 3 && k !== 13) return 'rd';
+    return 'th';
+  };
+
+  const removeNameField = (index) => {
+    if (names.length <= 1) {
+      setNameError('At least one name is required');
+      return;
+    }
+    setNameError('');
+    const newNames = [...names];
+    newNames.splice(index, 1);
+    setNames(newNames);
+  };
+
+  // Birth date functions
+  const handleDateChange = (e) => {
+    const input = e.target.value.replace(/\D/g, '');
+    let formattedDate = '';
+    
+    if (input.length > 0) {
+      // Format as DD
+      formattedDate = input.substring(0, 2);
+      
+      if (input.length > 2) {
+        // Format as DD/MM
+        formattedDate = `${formattedDate}/${input.substring(2, 4)}`;
+        
+        if (input.length > 4) {
+          // Format as DD/MM/YYYY
+          formattedDate = `${formattedDate}/${input.substring(4, 8)}`;
+        }
+      }
+    }
+    
+    setBirthDate(formattedDate);
+    setBirthDateError('');
+  };
+
+  const isValidDate = (dateString) => {
+    // Check format
+    if (!/^\d{2}\/\d{2}\/\d{4}$/.test(dateString)) {
+      setBirthDateError('Date must be in DD/MM/YYYY format');
+      return false;
+    }
+    
+    // Parse date parts
+    const parts = dateString.split('/');
+    const day = parseInt(parts[0], 10);
+    const month = parseInt(parts[1], 10);
+    const year = parseInt(parts[2], 10);
+    
+    // Check ranges
+    if (year < 1900 || year > new Date().getFullYear()) {
+      setBirthDateError('Invalid year');
+      return false;
+    }
+    if (month < 1 || month > 12) {
+      setBirthDateError('Invalid month');
+      return false;
+    }
+    
+    // Check days in month
+    const daysInMonth = new Date(year, month, 0).getDate();
+    if (day < 1 || day > daysInMonth) {
+      setBirthDateError(`Invalid day for ${month}/${year}`);
+      return false;
+    }
+    
+    // Check if user is at least 18 years old
+    const birthDate = new Date(year, month - 1, day);
+    const today = new Date();
+    const age = today.getFullYear() - birthDate.getFullYear();
+    const monthDiff = today.getMonth() - birthDate.getMonth();
+    
+    if (age < 18 || (age === 18 && monthDiff < 0) || 
+        (age === 18 && monthDiff === 0 && today.getDate() < birthDate.getDate())) {
+      setBirthDateError('You must be at least 18 years old');
+      return false;
+    }
+    
+    return true;
+  };
+
+  // Birthplace functions
+  const handleCountryChange = (e) => {
+    const value = e.target.value;
+    setBirthCountry(value);
+    setBirthplaceError('');
+    
+    if (value.length > 0) {
+      const filtered = countries.filter(country => {
+        // Check if country is an object with name property or a string
+        const countryName = typeof country === 'object' && country !== null ? country.name : country;
+        return countryName && countryName.toLowerCase().includes(value.toLowerCase());
+      }).slice(0, 5);
+      setFilteredCountries(filtered);
+      setShowCountryDropdown(true);
+    } else {
+      setFilteredCountries([]);
+      setShowCountryDropdown(false);
+    }
+  };
+
+  const handleCountrySelect = (selectedCountry) => {
+    // If selectedCountry is an object, extract the name
+    const countryName = typeof selectedCountry === 'object' && selectedCountry !== null ? 
+      selectedCountry.name : selectedCountry;
+    
+    setBirthCountry(countryName);
+    setShowCountryDropdown(false);
+    
+    // Reset city when country changes
+    setBirthCity('');
+    setFilteredCities([]);
+    
+    // Filter cities for the selected country
+    if (cities[countryName]) {
+      setFilteredCities(cities[countryName].slice(0, 5));
+    }
+  };
+
+  const handleCityChange = (e) => {
+    const value = e.target.value;
+    setBirthCity(value);
+    setBirthplaceError('');
+    
+    if (birthCountry && cities[birthCountry] && value.length > 0) {
+      const filtered = cities[birthCountry].filter(city => {
+        // Check if city is an object with name property or a string
+        const cityName = typeof city === 'object' && city !== null ? city.name : city;
+        return cityName && cityName.toLowerCase().includes(value.toLowerCase());
+      }).slice(0, 5);
+      setFilteredCities(filtered);
+      setShowCityDropdown(true);
+    } else {
+      setFilteredCities([]);
+      setShowCityDropdown(false);
+    }
+  };
+
+  const handleCitySelect = (selectedCity) => {
+    // If selectedCity is an object, extract the name
+    const cityName = typeof selectedCity === 'object' && selectedCity !== null ? 
+      selectedCity.name : selectedCity;
+    
+    setBirthCity(cityName);
+    setShowCityDropdown(false);
+  };
+
+  // Validation and next step
+  const handleNext = () => {
+    let isValid = true;
+    
+    // Validate names
+    if (!names[0].value.trim()) {
+      setNameError('Please enter at least your first name');
+      isValid = false;
+    }
+    
+    // Validate each name has at least 2 characters
+    for (let i = 0; i < names.length; i++) {
+      const name = names[i].value.trim();
+      if (name !== '' && name.length < 2) {
+        setNameError(`Each name must be at least 2 characters long (${names[i].placeholder} is too short)`);
+        isValid = false;
+        break;
+      }
+    }
+    
+    // Validate family name
+    if (!familyName.trim()) {
+      setFamilyNameError('Family name is required');
+      isValid = false;
+    } else if (familyName.trim().length < 2) {
+      setFamilyNameError('Family name must be at least 2 characters long');
+      isValid = false;
+    }
+    
+    // Validate birth date
+    if (!birthDate) {
+      setBirthDateError('Birth date is required');
+      isValid = false;
+    } else if (!isValidDate(birthDate)) {
+      // isValidDate sets its own error message
+      isValid = false;
+    }
+    
+    // Validate birthplace
+    if (!birthCountry) {
+      setBirthplaceError('Birth country is required');
+      isValid = false;
+    } else if (!birthCity) {
+      setBirthplaceError('Birth city is required');
+      isValid = false;
+    }
+    
+    if (isValid) {
+      // Filter out empty names
+      const validNames = names.filter(name => name.value.trim() !== '');
+      
+      // Update form data
+      setFormData({
+        ...formData, 
+        names: validNames, 
+        firstName: validNames[0].value,
+        familyName,
+        birthDate,
+        birthCountry,
+        birthCity,
+        gender: formData.gender || 'Mister' // Default to Mister if not set
+      });
+      
+      onNext();
+    }
+  };
+
+  return (
+    <div className={styles.step}>
+      <h2 className={styles.stepTitle}>Personal Information</h2>
+      
+      {/* Names Section */}
+      <div className={styles.section}>
+        <h3 className={styles.sectionTitle}>Your Legal Names</h3>
+        <p className={styles.stepSubtitle}>Write the information as written in your identity card</p>
+        
+        {nameError && <div className={styles.errorMessage}>{nameError}</div>}
+        
+        {names.map((name, index) => (
+          <div key={index} className={styles.nameInputContainer}>
+            <input
+              type="text"
+              placeholder={name.placeholder}
+              value={name.value}
+              onChange={(e) => handleNameChange(index, e.target.value)}
+              className={styles.input}
+            />
+            {index > 0 && (
+              <button
+                type="button"
+                onClick={() => removeNameField(index)}
+                className={styles.nameActionButton}
+                aria-label="Remove name"
+              >
+                <FaMinus />
+              </button>
+            )}
+          </div>
+        ))}
+        
+        {names.length < 5 && (
+          <button
+            type="button"
+            onClick={addNameField}
+            className={styles.addNameButton}
+          >
+            <FaPlus /> Add another name
+          </button>
+        )}
+        
+        <div className={styles.inputGroup}>
+          <label className={styles.label}>Family Name</label>
+          {familyNameError && <div className={styles.errorMessage}>{familyNameError}</div>}
+          <input
+            type="text"
+            placeholder="Family Name"
+            value={familyName}
+            onChange={(e) => {
+              setFamilyName(e.target.value);
+              setFamilyNameError('');
+            }}
+            className={styles.input}
+          />
+        </div>
+      </div>
+      
+      {/* Birth Date Section */}
+      <div className={styles.section}>
+        <h3 className={styles.sectionTitle}>Birth Date</h3>
+        <p className={styles.stepSubtitle}>Enter your date of birth</p>
+        
+        {birthDateError && <div className={styles.errorMessage}>{birthDateError}</div>}
+        
+        <div className={styles.inputGroup}>
+          <input
+            type="text"
+            placeholder="DD/MM/YYYY"
+            value={birthDate}
+            onChange={handleDateChange}
+            className={styles.input}
+            maxLength={10}
+          />
+        </div>
+      </div>
+      
+      {/* Birthplace Section */}
+      <div className={styles.section}>
+        <h3 className={styles.sectionTitle}>Birthplace</h3>
+        <p className={styles.stepSubtitle}>Enter your place of birth</p>
+        
+        {birthplaceError && <div className={styles.errorMessage}>{birthplaceError}</div>}
+        
+        <div className={styles.inputGroup}>
+          <label className={styles.label}>Country of Birth</label>
+          <div className={styles.dropdownContainer} ref={countryDropdownRef}>
+            <input
+              type="text"
+              placeholder="Country"
+              value={birthCountry}
+              onChange={handleCountryChange}
+              onClick={() => birthCountry && setShowCountryDropdown(true)}
+              className={styles.input}
+            />
+            {showCountryDropdown && filteredCountries.length > 0 && (
+              <div className={styles.dropdown}>
+                {filteredCountries.map((country, index) => (
+                  <div
+                    key={index}
+                    className={styles.dropdownItem}
+                    onClick={() => handleCountrySelect(country)}
+                  >
+                    {typeof country === 'object' && country !== null ? country.name : country}
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        </div>
+        
+        <div className={styles.inputGroup}>
+          <label className={styles.label}>City of Birth</label>
+          <div className={styles.dropdownContainer} ref={cityDropdownRef}>
+            <input
+              type="text"
+              placeholder="City"
+              value={birthCity}
+              onChange={handleCityChange}
+              onClick={() => birthCity && setShowCityDropdown(true)}
+              className={styles.input}
+              disabled={!birthCountry}
+            />
+            {showCityDropdown && filteredCities.length > 0 && (
+              <div className={styles.dropdown}>
+                {filteredCities.map((city, index) => (
+                  <div
+                    key={index}
+                    className={styles.dropdownItem}
+                    onClick={() => handleCitySelect(city)}
+                  >
+                    {typeof city === 'object' && city !== null ? city.name : city}
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        </div>
+      </div>
+      
+      <button
+        onClick={handleNext}
+        className={styles.nextButton}
+      >
+        Continue
+      </button>
+    </div>
+  );
+};
+
+// Combined step 2: Account Details (Username, Password, Identity Document)
+const AccountDetailsStep = ({ formData, setFormData, onNext, onPrev }) => {
+  // State for username
+  const [username, setUsername] = useState(formData.username || '');
+  const [usernameError, setUsernameError] = useState('');
+  
+  // State for password
+  const [password, setPassword] = useState(formData.password || '');
+  const [confirmPassword, setConfirmPassword] = useState(formData.confirmPassword || '');
+  const [showPassword, setShowPassword] = useState(false);
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
+  const [passwordError, setPasswordError] = useState('');
+  const [confirmPasswordError, setConfirmPasswordError] = useState('');
+  const [passwordStrength, setPasswordStrength] = useState(0);
+  
+  // State for identity document
+  const [identityDocument, setIdentityDocument] = useState(formData.identityDocument || null);
+  const [documentPreview, setDocumentPreview] = useState(formData.documentPreview || null);
+  const [documentError, setDocumentError] = useState('');
+  
+  // Ref for file input
+  const fileInputRef = useRef(null);
+  
+  // Calculate password strength
+  const calculateStrength = (pass) => {
+    try {
+      // If pass is undefined or null, return 0 to prevent errors
+      if (!pass) {
+        setPasswordStrength(0);
+        return 0;
+      }
+      
+      let strength = 0;
+      
+      if (pass.length >= 8) strength += 1;
+      if (/[A-Z]/.test(pass)) strength += 1;
+      if (/[a-z]/.test(pass)) strength += 1;
+      if (/[0-9]/.test(pass)) strength += 1;
+      if (/[^A-Za-z0-9]/.test(pass)) strength += 1;
+      
+      setPasswordStrength(strength);
+      return strength;
+    } catch (error) {
+      console.error('Error calculating password strength:', error);
+      setPasswordStrength(0);
+      return 0;
+    }
+  };
+  
+  // Handle password change
+  const handlePasswordChange = (e) => {
+    const newPassword = e.target.value;
+    setPassword(newPassword);
+    setPasswordError('');
+    
+    // Always calculate strength, even when password is empty
+    const strength = calculateStrength(newPassword);
+    
+    if (newPassword && strength < 3) {
+      setPasswordError('Password is too weak. Include uppercase, lowercase, numbers, and special characters.');
+    }
+    
+    // Check if confirm password matches
+    if (confirmPassword && newPassword !== confirmPassword) {
+      setConfirmPasswordError('Passwords do not match');
+    } else {
+      setConfirmPasswordError('');
+    }
+  };
+  
+  // Handle confirm password change
+  const handleConfirmPasswordChange = (e) => {
+    const newConfirmPassword = e.target.value;
+    setConfirmPassword(newConfirmPassword);
+    
+    if (newConfirmPassword !== password) {
+      setConfirmPasswordError('Passwords do not match');
+    } else {
+      setConfirmPasswordError('');
+    }
+  };
+  
+  // Handle file selection
+  const handleFileChange = (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+    
+    // Check file size (max 5MB)
+    if (file.size > 5 * 1024 * 1024) {
+      setDocumentError('File size exceeds 5MB limit');
+      return;
+    }
+    
+    // Check file type
+    const allowedTypes = ['image/jpeg', 'image/png', 'image/jpg', 'application/pdf'];
+    if (!allowedTypes.includes(file.type)) {
+      setDocumentError('Only JPG, PNG, and PDF files are allowed');
+      return;
+    }
+    
+    setIdentityDocument(file);
+    setDocumentError('');
+    
+    // Create preview for image files
+    if (file.type.startsWith('image/')) {
+      const reader = new FileReader();
+      reader.onloadend = () => {
+        setDocumentPreview(reader.result);
+      };
+      reader.readAsDataURL(file);
+    } else {
+      // For PDF, just show an icon or text
+      setDocumentPreview('pdf-preview');
+    }
+  };
+  
+  // Trigger file input
+  const triggerFileInput = () => {
+    fileInputRef.current.click();
+  };
+  
+  // Skip document upload
+  const handleSkip = () => {
+    // Update form data without document
+    setFormData({
+      ...formData,
+      username,
+      password,
+      confirmPassword
+    });
+    onNext();
+  };
+  
+  // Validation and next step
+  const handleNext = () => {
+    let isValid = true;
+    
+    // Validate username
+    if (!username.trim()) {
+      setUsernameError('Username is required');
+      isValid = false;
+    } else if (username.trim().length < 3) {
+      setUsernameError('Username must be at least 3 characters long');
+      isValid = false;
+    }
+    
+    // Validate password
+    if (!password) {
+      setPasswordError('Password is required');
+      isValid = false;
+    } else if (password.length < 8) {
+      setPasswordError('Password must be at least 8 characters long');
+      isValid = false;
+    } else if (calculateStrength(password) < 3) {
+      setPasswordError('Password is too weak. Include uppercase, lowercase, numbers, and special characters.');
+      isValid = false;
+    }
+    
+    // Validate confirm password
+    if (!confirmPassword) {
+      setConfirmPasswordError('Please confirm your password');
+      isValid = false;
+    } else if (confirmPassword !== password) {
+      setConfirmPasswordError('Passwords do not match');
+      isValid = false;
+    }
+    
+    // Identity document is optional, but validate if provided
+    if (identityDocument && documentError) {
+      isValid = false;
+    }
+    
+    if (isValid) {
+      // Update form data
+      setFormData({
+        ...formData,
+        username,
+        password,
+        confirmPassword,
+        identityDocument,
+        documentPreview
+      });
+      
+      onNext();
+    }
+  };
+  
+  return (
+    <div className={styles.step}>
+      <h2 className={styles.stepTitle}>Account Details</h2>
+      
+      {/* Username Section */}
+      <div className={styles.section}>
+        <h3 className={styles.sectionTitle}>Choose a Username</h3>
+        <p className={styles.stepSubtitle}>This will be your public identity on FootLiveTrack</p>
+        
+        {usernameError && <div className={styles.errorMessage}>{usernameError}</div>}
+        
+        <div className={styles.inputGroup}>
+          <input
+            type="text"
+            placeholder="Username"
+            value={username}
+            onChange={(e) => {
+              setUsername(e.target.value);
+              setUsernameError('');
+            }}
+            className={styles.input}
+          />
+        </div>
+      </div>
+      
+      {/* Password Section */}
+      <div className={styles.section}>
+        <h3 className={styles.sectionTitle}>Create a Strong Password</h3>
+        <p className={styles.stepSubtitle}>Your password must be at least 8 characters long and include a mix of letters, numbers, and symbols</p>
+        
+        {passwordError && <div className={styles.errorMessage}>{passwordError}</div>}
+        
+        <div className={styles.passwordInputContainer}>
+          <input
+            type={showPassword ? 'text' : 'password'}
+            placeholder="Password"
+            value={password}
+            onChange={handlePasswordChange}
+            className={styles.input}
+          />
+          <button
+            type="button"
+            onClick={() => setShowPassword(!showPassword)}
+            className={styles.passwordToggle}
+            aria-label={showPassword ? 'Hide password' : 'Show password'}
+          >
+            {showPassword ? <FaEyeSlash /> : <FaEye />}
+          </button>
+        </div>
+        
+        {/* Password strength indicator */}
+        {password && (
+          <div className={styles.passwordStrengthContainer}>
+            <div className={styles.passwordStrengthText}>
+              Password strength: 
+              {passwordStrength === 0 && <span className={styles.strengthWeak}>Very Weak</span>}
+              {passwordStrength === 1 && <span className={styles.strengthWeak}>Weak</span>}
+              {passwordStrength === 2 && <span className={styles.strengthMedium}>Medium</span>}
+              {passwordStrength === 3 && <span className={styles.strengthGood}>Good</span>}
+              {passwordStrength === 4 && <span className={styles.strengthStrong}>Strong</span>}
+              {passwordStrength === 5 && <span className={styles.strengthVeryStrong}>Very Strong</span>}
+            </div>
+            <div className={styles.strengthBarContainer}>
+              <div 
+                className={styles.strengthBar} 
+                style={{ width: `${(passwordStrength / 5) * 100}%`, backgroundColor: 
+                  passwordStrength <= 1 ? '#ff4d4d' : 
+                  passwordStrength === 2 ? '#ffaa00' : 
+                  passwordStrength === 3 ? '#ffff00' : 
+                  passwordStrength === 4 ? '#00cc00' : 
+                  '#00ff00' 
+                }}
+              ></div>
+            </div>
+            
+            {/* Password validation checklist with ticks */}
+            <div className={styles.passwordChecklist}>
+              <div className={`${styles.passwordCheckItem} ${password.length >= 8 ? styles.valid : ''}`}>
+                {password.length >= 8 ? 
+                  <FaCheck className={styles.checkIcon} /> : 
+                  <FaTimes className={styles.timesIcon} />}
+                At least 8 characters
+              </div>
+              <div className={`${styles.passwordCheckItem} ${/[A-Z]/.test(password) ? styles.valid : ''}`}>
+                {/[A-Z]/.test(password) ? 
+                  <FaCheck className={styles.checkIcon} /> : 
+                  <FaTimes className={styles.timesIcon} />}
+                Contains uppercase letter
+              </div>
+              <div className={`${styles.passwordCheckItem} ${/[a-z]/.test(password) ? styles.valid : ''}`}>
+                {/[a-z]/.test(password) ? 
+                  <FaCheck className={styles.checkIcon} /> : 
+                  <FaTimes className={styles.timesIcon} />}
+                Contains lowercase letter
+              </div>
+              <div className={`${styles.passwordCheckItem} ${/[0-9]/.test(password) ? styles.valid : ''}`}>
+                {/[0-9]/.test(password) ? 
+                  <FaCheck className={styles.checkIcon} /> : 
+                  <FaTimes className={styles.timesIcon} />}
+                Contains number
+              </div>
+              <div className={`${styles.passwordCheckItem} ${/[^A-Za-z0-9]/.test(password) ? styles.valid : ''}`}>
+                {/[^A-Za-z0-9]/.test(password) ? 
+                  <FaCheck className={styles.checkIcon} /> : 
+                  <FaTimes className={styles.timesIcon} />}
+                Contains special character
+              </div>
+            </div>
+          </div>
+        )}
+        
+        {confirmPasswordError && <div className={styles.errorMessage}>{confirmPasswordError}</div>}
+        
+        <div className={styles.passwordInputContainer}>
+          <input
+            type={showConfirmPassword ? 'text' : 'password'}
+            placeholder="Confirm Password"
+            value={confirmPassword}
+            onChange={handleConfirmPasswordChange}
+            className={styles.input}
+          />
+          <button
+            type="button"
+            onClick={() => setShowConfirmPassword(!showConfirmPassword)}
+            className={styles.passwordToggle}
+            aria-label={showConfirmPassword ? 'Hide password' : 'Show password'}
+          >
+            {showConfirmPassword ? <FaEyeSlash /> : <FaEye />}
+          </button>
+        </div>
+      </div>
+      
+      {/* Identity Document Section */}
+      <div className={styles.section}>
+        <h3 className={styles.sectionTitle}>Identity Verification (Optional)</h3>
+        <p className={styles.stepSubtitle}>Upload a photo of your ID card, passport, or driver's license</p>
+        
+        {documentError && <div className={styles.errorMessage}>{documentError}</div>}
+        
+        <input
+          type="file"
+          ref={fileInputRef}
+          onChange={handleFileChange}
+          accept="image/jpeg,image/png,image/jpg,application/pdf"
+          style={{ display: 'none' }}
+        />
+        
+        <div className={styles.uploadContainer}>
+          {documentPreview ? (
+            <div className={styles.previewContainer}>
+              {documentPreview === 'pdf-preview' ? (
+                <div className={styles.pdfPreview}>PDF Document</div>
+              ) : (
+                <img src={documentPreview} alt="ID Preview" className={styles.documentPreview} />
+              )}
+              <button
+                type="button"
+                onClick={triggerFileInput}
+                className={styles.changeButton}
+              >
+                Change Document
+              </button>
+            </div>
+          ) : (
+            <button
+              type="button"
+              onClick={triggerFileInput}
+              className={styles.uploadButton}
+            >
+              <FaUpload className={styles.uploadIcon} />
+              <span>Upload Document</span>
+            </button>
+          )}
+        </div>
+        
+        <p className={styles.documentNote}>
+          Supported formats: JPG, PNG, PDF (max 5MB)
+        </p>
+      </div>
+      
+      <div className={styles.buttonContainer}>
+        <button
+          onClick={handleNext}
+          className={styles.nextButton}
+        >
+          Continue
+        </button>
+      </div>
+    </div>
+  );
+};
+
+// Combined step 3: Contact Information (Email, Address, Phone, Address Verification)
+const ContactInfoStep = ({ formData, setFormData, onNext, onPrev }) => {
+  // State for email
+  const [email, setEmail] = useState(formData.email || '');
+  const [emailError, setEmailError] = useState('');
+  const [emailExists, setEmailExists] = useState(false);
+  
+  // State for address
+  const [address, setAddress] = useState(formData.address || '');
+  const [addressCountry, setAddressCountry] = useState(formData.addressCountry || '');
+  const [addressCity, setAddressCity] = useState(formData.addressCity || '');
+  const [zipCode, setZipCode] = useState(formData.zipCode || '');
+  const [filteredAddressCountries, setFilteredAddressCountries] = useState([]);
+  const [filteredAddressCities, setFilteredAddressCities] = useState([]);
+  const [showAddressCountryDropdown, setShowAddressCountryDropdown] = useState(false);
+  const [showAddressCityDropdown, setShowAddressCityDropdown] = useState(false);
+  const [addressError, setAddressError] = useState('');
+  
+  // State for phone
+  const [phoneCountryCode, setPhoneCountryCode] = useState(formData.phoneCountryCode || '+1');
+  const [phoneNumber, setPhoneNumber] = useState(formData.phoneNumber || '');
+  const [showCountryCodeDropdown, setShowCountryCodeDropdown] = useState(false);
+  const [phoneError, setPhoneError] = useState('');
+  
+  // State for address verification
+  const [addressDocument, setAddressDocument] = useState(formData.addressDocument || null);
+  const [addressDocumentPreview, setAddressDocumentPreview] = useState(formData.addressDocumentPreview || null);
+  const [addressDocumentError, setAddressDocumentError] = useState('');
+  const [verificationOption, setVerificationOption] = useState(formData.verificationOption || '');
+  
+  // Refs for dropdowns
+  const addressCountryDropdownRef = useRef(null);
+  const addressCityDropdownRef = useRef(null);
+  const countryCodeDropdownRef = useRef(null);
+  const addressFileInputRef = useRef(null);
+  
+  // Country codes for phone
+  const countryCodes = [
+    { code: '+1', country: 'USA/Canada' },
+    { code: '+44', country: 'UK' },
+    { code: '+33', country: 'France' },
+    { code: '+49', country: 'Germany' },
+    { code: '+34', country: 'Spain' },
+    { code: '+39', country: 'Italy' },
+    { code: '+31', country: 'Netherlands' },
+    { code: '+351', country: 'Portugal' },
+    { code: '+41', country: 'Switzerland' },
+    { code: '+32', country: 'Belgium' },
+  ];
+  
+  // Handle outside clicks for dropdowns
+  useEffect(() => {
+    const handleClickOutside = (event) => {
+      if (addressCountryDropdownRef.current && !addressCountryDropdownRef.current.contains(event.target)) {
+        setShowAddressCountryDropdown(false);
+      }
+      if (addressCityDropdownRef.current && !addressCityDropdownRef.current.contains(event.target)) {
+        setShowAddressCityDropdown(false);
+      }
+      if (countryCodeDropdownRef.current && !countryCodeDropdownRef.current.contains(event.target)) {
+        setShowCountryCodeDropdown(false);
+      }
+    };
+
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => {
+      document.removeEventListener('mousedown', handleClickOutside);
+    };
+  }, []);
+  
+  // Email validation
+  const isValidEmail = (email) => {
+    const re = /^(([^<>()[\]\\.,;:\s@"]+(\.[^<>()[\]\\.,;:\s@"]+)*)|(".+"))@((\[[0-9]{1,3}\.[0-9]{1,3}\.[0-9]{1,3}\.[0-9]{1,3}\])|(([a-zA-Z\-0-9]+\.)+[a-zA-Z]{2,}))$/;
+    return re.test(String(email).toLowerCase());
+  };
+  
+  // Check if email exists
+  const checkEmail = async () => {
+    if (!isValidEmail(email)) return;
+    
+    try {
+      const exists = await checkEmailExists(email);
+      setEmailExists(exists);
+      if (exists) {
+        setEmailError('This email is already registered');
+      }
+    } catch (error) {
+      console.error('Error checking email:', error);
+    }
+  };
+  
+  // Address country functions
+  const handleAddressCountryChange = (e) => {
+    const value = e.target.value;
+    setAddressCountry(value);
+    setAddressError('');
+    
+    if (value.length > 0) {
+      const filtered = countries.filter(country => {
+        const countryName = typeof country === 'object' && country !== null ? country.name : country;
+        return countryName && countryName.toLowerCase().includes(value.toLowerCase());
+      }).slice(0, 5);
+      setFilteredAddressCountries(filtered);
+      setShowAddressCountryDropdown(true);
+    } else {
+      setFilteredAddressCountries([]);
+      setShowAddressCountryDropdown(false);
+    }
+  };
+
+  const handleAddressCountrySelect = (selectedCountry) => {
+    // If selectedCountry is an object, extract the name
+    const countryName = typeof selectedCountry === 'object' && selectedCountry !== null ? 
+      selectedCountry.name : selectedCountry;
+    
+    setAddressCountry(countryName);
+    setShowAddressCountryDropdown(false);
+    
+    // Reset city when country changes
+    setAddressCity('');
+    setFilteredAddressCities([]);
+    
+    // Filter cities for the selected country
+    if (cities[countryName]) {
+      setFilteredAddressCities(cities[countryName].slice(0, 5));
+    }
+  };
+
+  // Address city functions
+  const handleAddressCityChange = (e) => {
+    const value = e.target.value;
+    setAddressCity(value);
+    setAddressError('');
+    
+    if (addressCountry && cities[addressCountry] && value.length > 0) {
+      const filtered = cities[addressCountry].filter(city => {
+        const cityName = typeof city === 'object' && city !== null ? city.name : city;
+        return cityName && cityName.toLowerCase().includes(value.toLowerCase());
+      }).slice(0, 5);
+      setFilteredAddressCities(filtered);
+      setShowAddressCityDropdown(true);
+    } else {
+      setFilteredAddressCities([]);
+      setShowAddressCityDropdown(false);
+    }
+  };
+
+  const handleAddressCitySelect = (selectedCity) => {
+    // If selectedCity is an object, extract the name
+    const cityName = typeof selectedCity === 'object' && selectedCity !== null ? 
+      selectedCity.name : selectedCity;
+    
+    setAddressCity(cityName);
+    setShowAddressCityDropdown(false);
+  };
+  
+  // ZIP code formatting
+  const handleZipCodeChange = (e) => {
+    const value = e.target.value.replace(/[^0-9]/g, '');
+    setZipCode(value);
+  };
+  
+  // Phone functions
+  const handlePhoneChange = (e) => {
+    const value = e.target.value.replace(/[^0-9]/g, '');
+    setPhoneNumber(value);
+    setPhoneError('');
+  };
+  
+  const handleCountryCodeSelect = (code) => {
+    setPhoneCountryCode(code);
+    setShowCountryCodeDropdown(false);
+  };
+  
+  const isValidPhone = (phoneNumber) => {
+    return phoneNumber.length >= 8 && phoneNumber.length <= 15;
+  };
+  
+  // Address verification document functions
+  const handleAddressFileChange = (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+    
+    // Check file size (max 5MB)
+    if (file.size > 5 * 1024 * 1024) {
+      setAddressDocumentError('File size exceeds 5MB limit');
+      return;
+    }
+    
+    // Check file type
+    const allowedTypes = ['image/jpeg', 'image/png', 'image/jpg', 'application/pdf'];
+    if (!allowedTypes.includes(file.type)) {
+      setAddressDocumentError('Only JPG, PNG, and PDF files are allowed');
+      return;
+    }
+    
+    setAddressDocument(file);
+    setAddressDocumentError('');
+    
+    // Create preview for image files
+    if (file.type.startsWith('image/')) {
+      const reader = new FileReader();
+      reader.onloadend = () => {
+        setAddressDocumentPreview(reader.result);
+      };
+      reader.readAsDataURL(file);
+    } else {
+      // For PDF, just show an icon or text
+      setAddressDocumentPreview('pdf-preview');
+    }
+  };
+  
+  const triggerAddressFileInput = () => {
+    addressFileInputRef.current.click();
+  };
+  
+  const selectVerificationOption = (option) => {
+    setVerificationOption(option);
+  };
+  
+  // Validation and next step
+  const handleNext = () => {
+    let isValid = true;
+    
+    // Validate email
+    if (!email.trim()) {
+      setEmailError('Email is required');
+      isValid = false;
+    } else if (!isValidEmail(email)) {
+      setEmailError('Please enter a valid email address');
+      isValid = false;
+    } else if (emailExists) {
+      setEmailError('This email is already registered');
+      isValid = false;
+    }
+    
+    // Validate address
+    if (!address.trim()) {
+      setAddressError('Address is required');
+      isValid = false;
+    }
+    
+    if (!addressCountry) {
+      setAddressError('Country is required');
+      isValid = false;
+    }
+    
+    if (!addressCity) {
+      setAddressError('City is required');
+      isValid = false;
+    }
+    
+    if (!zipCode) {
+      setAddressError('ZIP/Postal code is required');
+      isValid = false;
+    }
+    
+    // Validate phone
+    if (!phoneNumber) {
+      setPhoneError('Phone number is required');
+      isValid = false;
+    } else if (!isValidPhone(phoneNumber)) {
+      setPhoneError('Please enter a valid phone number (8-15 digits)');
+      isValid = false;
+    }
+    
+    // Address document is optional, but validate if provided
+    if (addressDocument && addressDocumentError) {
+      isValid = false;
+    }
+    
+    if (isValid) {
+      // Update form data
+      setFormData({
+        ...formData,
+        email,
+        address,
+        addressCountry,
+        addressCity,
+        zipCode,
+        phoneCountryCode,
+        phoneNumber,
+        addressDocument,
+        addressDocumentPreview,
+        verificationOption
+      });
+      
+      onNext();
+    }
+  };
+  
+  return (
+    <div className={styles.step}>
+      <h2 className={styles.stepTitle}>Contact Information</h2>
+      
+      {/* Email Section */}
+      <div className={styles.section}>
+        <h3 className={styles.sectionTitle}>Email Address</h3>
+        <p className={styles.stepSubtitle}>We'll send a verification link to this email</p>
+        
+        {emailError && <div className={styles.errorMessage}>{emailError}</div>}
+        
+        <div className={styles.inputGroup}>
+          <input
+            type="email"
+            placeholder="Email Address"
+            value={email}
+            onChange={(e) => {
+              setEmail(e.target.value);
+              setEmailError('');
+              setEmailExists(false);
+            }}
+            onBlur={checkEmail}
+            className={styles.input}
+          />
+        </div>
+      </div>
+      
+      {/* Address Section */}
+      <div className={styles.section}>
+        <h3 className={styles.sectionTitle}>Residential Address</h3>
+        <p className={styles.stepSubtitle}>Enter your current residential address</p>
+        
+        {addressError && <div className={styles.errorMessage}>{addressError}</div>}
+        
+        <div className={styles.inputGroup}>
+          <label className={styles.label}>Street Address</label>
+          <input
+            type="text"
+            placeholder="Street Address"
+            value={address}
+            onChange={(e) => {
+              setAddress(e.target.value);
+              setAddressError('');
+            }}
+            className={styles.input}
+          />
+        </div>
+        
+        <div className={styles.inputGroup}>
+          <label className={styles.label}>Country</label>
+          <div className={styles.dropdownContainer} ref={addressCountryDropdownRef}>
+            <input
+              type="text"
+              placeholder="Country"
+              value={addressCountry}
+              onChange={handleAddressCountryChange}
+              onClick={() => addressCountry && setShowAddressCountryDropdown(true)}
+              className={styles.input}
+            />
+            {showAddressCountryDropdown && filteredAddressCountries.length > 0 && (
+              <div className={styles.dropdown}>
+                {filteredAddressCountries.map((country, index) => (
+                  <div
+                    key={index}
+                    className={styles.dropdownItem}
+                    onClick={() => handleAddressCountrySelect(country)}
+                  >
+                    {typeof country === 'object' && country !== null ? country.name : country}
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        </div>
+        
+        <div className={styles.inputGroup}>
+          <label className={styles.label}>City</label>
+          <div className={styles.dropdownContainer} ref={addressCityDropdownRef}>
+            <input
+              type="text"
+              placeholder="City"
+              value={addressCity}
+              onChange={handleAddressCityChange}
+              onClick={() => addressCity && setShowAddressCityDropdown(true)}
+              className={styles.input}
+              disabled={!addressCountry}
+            />
+            {showAddressCityDropdown && filteredAddressCities.length > 0 && (
+              <div className={styles.dropdown}>
+                {filteredAddressCities.map((city, index) => (
+                  <div
+                    key={index}
+                    className={styles.dropdownItem}
+                    onClick={() => handleAddressCitySelect(city)}
+                  >
+                    {typeof city === 'object' && city !== null ? city.name : city}
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        </div>
+        
+        <div className={styles.inputGroup}>
+          <label className={styles.label}>ZIP/Postal Code</label>
+          <input
+            type="text"
+            placeholder="ZIP/Postal Code"
+            value={zipCode}
+            onChange={handleZipCodeChange}
+            className={styles.input}
+            maxLength={10}
+          />
+        </div>
+      </div>
+      
+      {/* Phone Section */}
+      <div className={styles.section}>
+        <h3 className={styles.sectionTitle}>Phone Number</h3>
+        <p className={styles.stepSubtitle}>We'll use this for account verification and notifications</p>
+        
+        {phoneError && <div className={styles.errorMessage}>{phoneError}</div>}
+        
+        <div className={styles.phoneInputContainer}>
+          <div className={styles.countryCodeContainer} ref={countryCodeDropdownRef}>
+            <button
+              type="button"
+              className={styles.countryCodeButton}
+              onClick={() => setShowCountryCodeDropdown(!showCountryCodeDropdown)}
+            >
+              {phoneCountryCode}
+            </button>
+            {showCountryCodeDropdown && (
+              <div className={styles.countryCodeDropdown}>
+                {countryCodes.map((item, index) => (
+                  <div
+                    key={index}
+                    className={styles.countryCodeItem}
+                    onClick={() => handleCountryCodeSelect(item.code)}
+                  >
+                    <span>{item.code}</span>
+                    <span className={styles.countryName}>{item.country}</span>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+          <input
+            type="text"
+            placeholder="Phone Number"
+            value={phoneNumber}
+            onChange={handlePhoneChange}
+            className={styles.phoneInput}
+            maxLength={15}
+          />
+        </div>
+      </div>
+      
+      {/* Address Verification Section */}
+      <div className={styles.section}>
+        <h3 className={styles.sectionTitle}>Address Verification (Optional)</h3>
+        <p className={styles.stepSubtitle}>Upload a document to verify your address</p>
+        
+        {addressDocumentError && <div className={styles.errorMessage}>{addressDocumentError}</div>}
+        
+        <div className={styles.verificationOptions}>
+          <div 
+            className={`${styles.verificationOption} ${verificationOption === 'utility' ? styles.selectedOption : ''}`}
+            onClick={() => selectVerificationOption('utility')}
+          >
+            <div className={styles.optionIcon}>
+              <FaCheck className={verificationOption === 'utility' ? styles.visibleCheck : styles.hiddenCheck} />
+            </div>
+            <div className={styles.optionText}>
+              <h4>Utility Bill</h4>
+              <p>Gas, electricity, water, internet bill</p>
+            </div>
+          </div>
+          
+          <div 
+            className={`${styles.verificationOption} ${verificationOption === 'bank' ? styles.selectedOption : ''}`}
+            onClick={() => selectVerificationOption('bank')}
+          >
+            <div className={styles.optionIcon}>
+              <FaCheck className={verificationOption === 'bank' ? styles.visibleCheck : styles.hiddenCheck} />
+            </div>
+            <div className={styles.optionText}>
+              <h4>Bank Statement</h4>
+              <p>Recent bank statement with your address</p>
+            </div>
+          </div>
+          
+          <div 
+            className={`${styles.verificationOption} ${verificationOption === 'other' ? styles.selectedOption : ''}`}
+            onClick={() => selectVerificationOption('other')}
+          >
+            <div className={styles.optionIcon}>
+              <FaCheck className={verificationOption === 'other' ? styles.visibleCheck : styles.hiddenCheck} />
+            </div>
+            <div className={styles.optionText}>
+              <h4>Other Document</h4>
+              <p>Government-issued document with address</p>
+            </div>
+          </div>
+        </div>
+        
+        <input
+          type="file"
+          ref={addressFileInputRef}
+          onChange={handleAddressFileChange}
+          accept="image/jpeg,image/png,image/jpg,application/pdf"
+          style={{ display: 'none' }}
+        />
+        
+        {verificationOption && (
+          <div className={styles.uploadContainer}>
+            {addressDocumentPreview ? (
+              <div className={styles.previewContainer}>
+                {addressDocumentPreview === 'pdf-preview' ? (
+                  <div className={styles.pdfPreview}>PDF Document</div>
+                ) : (
+                  <img src={addressDocumentPreview} alt="Document Preview" className={styles.documentPreview} />
+                )}
+                <button
+                  type="button"
+                  onClick={triggerAddressFileInput}
+                  className={styles.changeButton}
+                >
+                  Change Document
+                </button>
+              </div>
+            ) : (
+              <button
+                type="button"
+                onClick={triggerAddressFileInput}
+                className={styles.uploadButton}
+              >
+                <FaUpload className={styles.uploadIcon} />
+                <span>Upload Document</span>
+              </button>
+            )}
+          </div>
+        )}
+        
+        <p className={styles.documentNote}>
+          Supported formats: JPG, PNG, PDF (max 5MB)
+        </p>
+      </div>
+      
+      <div className={styles.buttonContainer}>
+        <button
+          onClick={handleNext}
+          className={styles.nextButton}
+        >
+          Continue
+        </button>
+      </div>
+    </div>
+  );
+};
 
 const NameStep = ({ formData, setFormData, onNext, onPrev }) => {
   const [names, setNames] = useState(formData.names || [{ value: formData.firstName || '', placeholder: '1st Name' }]);
@@ -451,7 +1831,7 @@ const BirthplaceStep = ({ formData, setFormData, onNext, onPrev }) => {
           <input
               type="text"
               placeholder="Country of Birth"
-              value={country}
+              value={typeof country === 'object' && country !== null ? country.name : country}
               onChange={handleCountryChange}
               onFocus={() => setShowCountryDropdown(true)}
               className={styles.input}
@@ -475,7 +1855,7 @@ const BirthplaceStep = ({ formData, setFormData, onNext, onPrev }) => {
           <input
               type="text"
               placeholder="City of Birth"
-              value={city}
+              value={typeof city === 'object' && city !== null ? city.name : city}
               onChange={handleCityChange}
               onFocus={() => setShowCityDropdown(true)}
               className={styles.input}
@@ -566,13 +1946,17 @@ const IdentityStep = ({ formData, setFormData, onNext, onPrev }) => {
   };
 
   const handleNext = () => {
+    // Clear any previous errors
+    setError('');
+    
     if (!idType) {
       setError('Please select an identity document type');
       return;
     }
 
-    if (idType !== 'skipped' && !idDocument) {
-      setError('Please upload your identity document');
+    // Document upload is now required
+    if (!idDocument) {
+      setError('Please confirm your identity');
       return;
     }
 
@@ -615,23 +1999,16 @@ const IdentityStep = ({ formData, setFormData, onNext, onPrev }) => {
     }
   };
 
-  const handleSkip = () => {
-    setFormData({
-      ...formData,
-      idType: 'skipped',
-      idDocument: null,
-      idDocumentPreview: '',
-      identityDocumentType: 'OTHER',
-      identityDocumentNumber: 'NOT_PROVIDED',
-      identityDocumentImage: null
-    });
-    onNext();
-  };
+  // Skip functionality removed
 
   return (
       <div>
-        <h2 className={styles.stepTitle}>Can you communicate with us a Identity Card?</h2>
-        <p className={styles.stepSubtitle}>It will be mandatory to retrieve your gains later on</p>
+        <h2 className={styles.stepTitle}>Identity Verification</h2>
+        <p className={styles.stepSubtitle}>Please confirm your identity with one of the following documents</p>
+        
+        {!idDocument && idType !== 'skipped' && (
+          <div className={styles.requiredField}>Identity verification is required</div>
+        )}
 
         {error && <div className={styles.errorMessage}>{error}</div>}
 
@@ -691,17 +2068,16 @@ const IdentityStep = ({ formData, setFormData, onNext, onPrev }) => {
           <button
               onClick={handleNext}
               className={styles.nextButton}
-              disabled={idType !== 'skipped' && !idDocument}
+              disabled={!idType || !idDocument}
           >
-            Next Step
+            {!idType ? 'Select Document Type' : !idDocument ? 'Document Required' : 'Next Step'}
           </button>
-
-          <button
-              onClick={handleSkip}
-              className={styles.skipButton}
-          >
-            Do it later
-          </button>
+          
+          {idType && !idDocument && (
+            <div className={styles.documentRequiredMessage}>
+              <FaTimes className={styles.timesIcon} /> Document upload is required
+            </div>
+          )}
         </div>
       </div>
   );
@@ -756,25 +2132,40 @@ const PasswordStep = ({ formData, setFormData, onNext, onPrev }) => {
   const hasLowerCase = /[a-z]/.test(password);
   const hasUpperCase = /[A-Z]/.test(password);
   const hasNumber = /[0-9]/.test(password);
-  const hasSpecialChar = /[@#$%^&+=]/.test(password);
+  const hasSpecialChar = /[^A-Za-z0-9]/.test(password);
   const hasNoWhitespace = !/\s/.test(password);
   const passwordsMatch = password === confirmPassword;
 
   // Calculate password strength
-  const calculateStrength = () => {
-    let strength = 0;
-    if (hasMinLength) strength += 1;
-    if (hasLowerCase) strength += 1;
-    if (hasUpperCase) strength += 1;
-    if (hasNumber) strength += 1;
-    if (hasSpecialChar) strength += 1;
+  const calculateStrength = (password) => {
+    try {
+      // If password is undefined or null, return a default value to prevent errors
+      if (!password) {
+        return { text: 'Weak', color: '#ff4d4d' };
+      }
+      
+      let strength = 0;
+      const hasLowerCase = /[a-z]/.test(password);
+      const hasUpperCase = /[A-Z]/.test(password);
+      const hasNumber = /[0-9]/.test(password);
+      const hasSpecialChar = /[^A-Za-z0-9]/.test(password);
+      
+      if (password.length >= 8) strength += 1;
+      if (hasLowerCase) strength += 1;
+      if (hasUpperCase) strength += 1;
+      if (hasNumber) strength += 1;
+      if (hasSpecialChar) strength += 1;
 
-    if (strength <= 2) return { text: 'Weak', color: '#ff4d4d' };
-    if (strength <= 4) return { text: 'Medium', color: '#ffaa00' };
-    return { text: 'Strong', color: '#00cc44' };
+      if (strength <= 2) return { text: 'Weak', color: '#ff4d4d' };
+      if (strength <= 4) return { text: 'Medium', color: '#ffaa00' };
+      return { text: 'Strong', color: '#00cc44' };
+    } catch (error) {
+      console.error('Error calculating password strength:', error);
+      return { text: 'Weak', color: '#ff4d4d' };
+    }
   };
 
-  const passwordStrength = calculateStrength();
+  const passwordStrength = calculateStrength(password);
 
   const handleNext = () => {
     // Reset error
@@ -878,7 +2269,7 @@ const PasswordStep = ({ formData, setFormData, onNext, onPrev }) => {
                 <div
                     className={styles.passwordStrengthFill}
                     style={{
-                      width: `${(calculateStrength().text === 'Weak' ? 33 : calculateStrength().text === 'Medium' ? 66 : 100)}%`,
+                      width: `${(calculateStrength(password).text === 'Weak' ? 33 : calculateStrength(password).text === 'Medium' ? 66 : 100)}%`,
                       backgroundColor: passwordStrength.color
                     }}
                 />
@@ -1189,7 +2580,7 @@ const AddressStep = ({ formData, setFormData, onNext, onPrev }) => {
           <input
               type="text"
               placeholder="Country of Residence"
-              value={country}
+              value={typeof country === 'object' && country !== null ? country.name : country}
               onChange={handleCountryChange}
               onFocus={() => setShowCountryDropdown(true)}
               className={styles.input}
@@ -1213,7 +2604,7 @@ const AddressStep = ({ formData, setFormData, onNext, onPrev }) => {
           <input
               type="text"
               placeholder="City of Residence"
-              value={city}
+              value={typeof city === 'object' && city !== null ? city.name : city}
               onChange={handleCityChange}
               onFocus={() => setShowCityDropdown(true)}
               className={styles.input}
@@ -1606,89 +2997,73 @@ const FinalStep = ({ formData, setFormData, onComplete, onPrev }) => {
     setIsSubmitting(true);
 
     try {
-      // Prepare the final data for submission
-      // Format data according to backend requirements
-
-      // Extract names as an array of strings
+      // Format names array from PersonalInfoStep
       let namesList = [];
       if (formData.names && Array.isArray(formData.names)) {
         namesList = formData.names.map(name => name.value).filter(name => name && name.trim() !== '');
-      } else if (formData.firstName) {
-        namesList = [formData.firstName];
-        if (formData.lastName) {
-          namesList.push(formData.lastName);
-        }
       }
-
+      
+      // Add family name to the end of names array if provided
+      if (formData.familyName && formData.familyName.trim() !== '') {
+        namesList.push(formData.familyName.trim());
+      }
+      
       // Ensure we have at least one name
       if (namesList.length === 0) {
         namesList = ['User'];
       }
-
-      console.log('Names list:', namesList);
-
-      // Birth date should already be in the correct format (YYYY-MM-DD)
-      const formattedBirthDate = formData.birthDate;
-
-      // Create the final data object with exact field names expected by backend
+      
+      // Format birth date to ISO format for backend
+      let formattedBirthDate = null;
+      if (formData.birthDate) {
+        // If birthDate is in DD/MM/YYYY format, convert to YYYY-MM-DD
+        if (formData.birthDate.includes('/')) {
+          const [day, month, year] = formData.birthDate.split('/');
+          formattedBirthDate = `${year}-${month}-${day}`;
+        } else {
+          formattedBirthDate = formData.birthDate;
+        }
+      }
+      
+      // Prepare the final data for submission according to UserRequestDTO format
       const finalData = {
-        // Ensure names is a plain array of strings (not objects with 'value' property)
+        // User information
         names: namesList,
-
-        // Email and password validation
         email: formData.email,
         password: formData.password,
-
-        // Ensure birthDate is in the correct format (YYYY-MM-DD)
-        // If it's already in that format, use it directly
         birthDate: formattedBirthDate,
-
-        // Birthplace information (country and city)
-        country: formData.country || '',
-        city: formData.city || '',
-
-        // Phone information - must match the required pattern
-        phoneCountryCode: formData.countryCode || '+33',
-        phoneNumber: formData.phone || '',
-
-        // Address information - required fields
-        addressLine1: formData.address || '',
-        addressLine2: formData.addressExtra || '',
+        
+        // Birthplace information
+        country: formData.birthCountry || formData.country || '',
+        city: formData.birthCity || formData.city || '',
+        
+        // Contact information
+        phoneCountryCode: formData.phoneCountryCode || formData.countryCode || '+33',
+        phoneNumber: formData.phoneNumber || formData.phone || '',
+        
+        // Address information
+        addressLine1: formData.addressLine1 || formData.address || '',
+        addressLine2: formData.addressLine2 || formData.addressExtra || '',
         zipCode: formData.zipCode || '',
-
-        // Identity document - use values from the identity step
+        
+        // Identity document
         identityDocumentType: formData.identityDocumentType || 'OTHER',
-        identityDocumentNumber: formData.identityDocumentNumber || 'NOT_PROVIDED',
-        identityDocumentImage: formData.identityDocumentImage || '',
-
+        // Only include identityDocumentNumber if we have an image or if it was explicitly provided
+        ...(formData.identityDocumentImage || formData.identityDocumentNumber ? 
+          { identityDocumentNumber: formData.identityDocumentNumber || '' } : {}),
+        // Only include the image if it was provided
+        ...(formData.identityDocumentImage ? { identityDocumentImage: formData.identityDocumentImage } : {}),
+        
         // Terms and marketing preferences
         termsAccepted: termsAccepted,
         marketingAccepted: marketingAccepted
       };
-
-      // Ensure all required fields have at least empty string values instead of undefined/null
-      Object.keys(finalData).forEach(key => {
-        if (finalData[key] === undefined || finalData[key] === null) {
-          if (key === 'birthDate') {
-            // Leave birthDate as null if not provided
-          } else if (key === 'names') {
-            // Ensure names is always an array
-            finalData[key] = ['User'];
-          } else {
-            // For other fields, use empty string
-            finalData[key] = '';
-          }
-        }
-      });
-
-      // Log the data being sent to help with debugging
-      console.log('Sending registration data:', JSON.stringify(finalData, null, 2));
-
-      // Log each field individually for clarity
-      console.log('--- Registration Data Fields ---');
+      
+      // Log the data being sent for debugging
+      console.log('Submitting registration with data:', finalData);
       console.log('names:', finalData.names);
       console.log('email:', finalData.email);
-      console.log('password:', finalData.password);
+      console.log('password:', finalData.password ? '******' : 'not set');
       console.log('birthDate:', finalData.birthDate);
       console.log('country:', finalData.country);
       console.log('city:', finalData.city);
@@ -1699,7 +3074,8 @@ const FinalStep = ({ formData, setFormData, onComplete, onPrev }) => {
       console.log('zipCode:', finalData.zipCode);
       console.log('identityDocumentType:', finalData.identityDocumentType);
       console.log('identityDocumentNumber:', finalData.identityDocumentNumber);
-      console.log('identityDocumentImage:', finalData.identityDocumentImage ? 'Present (not shown)' : 'Missing');
+      console.log('identityDocumentImage:', finalData.identityDocumentImage ? 'provided' : 'not provided');
+      console.log('addressVerificationDocument:', formData.addressDocument ? 'provided' : 'not provided');
       console.log('termsAccepted:', finalData.termsAccepted);
       console.log('marketingAccepted:', finalData.marketingAccepted);
 
@@ -1819,20 +3195,12 @@ const RegistrationWizard = () => {
   const [currentStep, setCurrentStep] = useState(0);
   const [formData, setFormData] = useState({});
 
-  // Define all steps
+  // Define all steps - condensed to 3 main pages plus welcome and final
   const steps = [
     { name: 'Welcome', component: WelcomeStep },
-    { name: 'First Name', component: NameStep },
-    { name: 'Last Name', component: FamilyNameStep },
-    { name: 'Birth Date', component: BirthDateStep },
-    { name: 'Birthplace', component: BirthplaceStep },
-    { name: 'Identity', component: IdentityStep },
-    { name: 'Username', component: UsernameStep },
-    { name: 'Password', component: PasswordStep },
-    { name: 'Email', component: EmailStep },
-    { name: 'Address', component: AddressStep },
-    { name: 'Phone', component: PhoneStep },
-    { name: 'Address Verification', component: AddressVerificationStep },
+    { name: 'Personal Information', component: PersonalInfoStep },
+    { name: 'Account Details', component: AccountDetailsStep },
+    { name: 'Contact Information', component: ContactInfoStep },
     { name: 'Final', component: FinalStep },
   ];
 

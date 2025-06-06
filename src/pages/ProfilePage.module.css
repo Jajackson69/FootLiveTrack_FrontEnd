@@ -1,0 +1,96 @@
+/* src/pages/ProfilePage.module.css */
+
+/* Conteneur principal centré, fond clair (ou coordonné au thème de ton site) */
+.container {
+  max-width: 800px;
+  margin: 2rem auto;
+  padding: 1rem;
+  font-family: 'Arial', sans-serif;
+  color: #1e1e1e;
+  background-color: #f9f9f9;
+  border-radius: 0.75rem;
+  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.1);
+}
+
+/* Titre de page */
+.header {
+  text-align: center;
+  font-size: 2rem;
+  font-weight: 700;
+  margin-bottom: 1.5rem;
+}
+
+/* Chaque « card » regroupe une section (Basic, Personal, etc.) */
+.card {
+  background-color: white;
+  border-radius: 0.5rem;
+  padding: 1.5rem;
+  margin-bottom: 1.5rem;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.05);
+}
+
+/* Titre de section à l’intérieur d’une card */
+.sectionTitle {
+  font-size: 1.25rem;
+  font-weight: 600;
+  margin-bottom: 1rem;
+  color: #4f46e5; /* Exemple d’accentuation violette */
+}
+
+/* Ligne d’information (label + valeur) */
+.row {
+  display: flex;
+  justify-content: space-between;
+  padding: 0.5rem 0;
+  border-bottom: 1px solid #e5e7eb; /* gris clair */
+}
+
+/* Pour la dernière ligne, on peut enlever la bordure */
+.row:last-child {
+  border-bottom: none;
+}
+
+/* Label (gauche) en plus gris et en taille moyenne */
+.label {
+  color: #6b7280; /* gris moyen */
+  font-size: 0.9rem;
+  font-weight: 500;
+}
+
+/* Valeur (droite) en plus foncé */
+.value {
+  color: #111827; /* presque noir */
+  font-size: 0.95rem;
+  font-weight: 400;
+}
+
+/* Style du loader / erreur */
+.loader,
+.error {
+  text-align: center;
+  font-size: 1rem;
+  margin-top: 2rem;
+  color: #e63946; /* rouge pour erreur, exemple */
+}
+
+/* Footer du profil (bouton de déconnexion) */
+.footer {
+  text-align: center;
+  margin-top: 2rem;
+}
+
+/* Bouton « Disconnect » */
+.disconnectButton {
+  background-color: #3b82f6; /* bleu */
+  color: white;
+  padding: 0.75rem 1.5rem;
+  border: none;
+  border-radius: 0.5rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 0.2s;
+}
+
+.disconnectButton:hover {
+  background-color: #2563eb;
+}

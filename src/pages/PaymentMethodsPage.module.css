@@ -1,0 +1,234 @@
+/* src/pages/PaymentMethodsPage.module.css */
+
+/* Conteneur principal centré */
+.container {
+  max-width: 800px;
+  margin: 2rem auto;
+  padding: 1rem;
+  font-family: 'Arial', sans-serif;
+  color: #1e1e1e;
+}
+
+/* En-tête avec titre et bouton déconnexion */
+.header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 1.5rem;
+}
+
+.title {
+  font-size: 2rem;
+  font-weight: 700;
+}
+
+.logoutButton {
+  background-color: #e63946; /* rouge vif */
+  color: white;
+  padding: 0.5rem 1rem;
+  border: none;
+  border-radius: 0.5rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 0.2s;
+}
+
+.logoutButton:hover {
+  background-color: #c32b36;
+}
+
+/* Message (chargement ou erreur) */
+.message,
+.error {
+  text-align: center;
+  font-size: 1rem;
+  margin-top: 2rem;
+  color: #e63946; /* rouge pour l’erreur */
+}
+
+/* Bouton pour ajouter un moyen */
+.addButton {
+  display: block;
+  margin: 0 auto 1.5rem auto;
+  padding: 0.75rem 1.5rem;
+  background-color: #10b981; /* vert */
+  color: white;
+  font-weight: 600;
+  border: none;
+  border-radius: 0.5rem;
+  cursor: pointer;
+  transition: background-color 0.2s;
+}
+
+.addButton:hover {
+  background-color: #059669;
+}
+
+/* Conteneur pour la liste de cartes */
+.listContainer {
+  display: grid;
+  gap: 1.5rem;
+}
+
+/* Chaque carte */
+.card {
+  background-color: white;
+  border-radius: 0.75rem;
+  padding: 1rem 1.5rem;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.05);
+  position: relative;
+}
+
+/* Lignes d’info dans la carte */
+.infoRow {
+  display: flex;
+  justify-content: space-between;
+  padding: 0.5rem 0;
+  border-bottom: 1px solid #e5e7eb; /* gris clair */
+}
+
+.infoRow:last-child {
+  border-bottom: none;
+}
+
+.infoLabel {
+  color: #6b7280; /* gris moyen */
+  font-size: 0.9rem;
+  font-weight: 500;
+}
+
+.infoValue {
+  color: #111827; /* presque noir */
+  font-size: 0.95rem;
+}
+
+/* Actions dans la carte (Modifier / Supprimer) */
+.cardActions {
+  display: flex;
+  gap: 0.5rem;
+  margin-top: 1rem;
+  justify-content: flex-end;
+}
+
+.editButton,
+.deleteButton {
+  padding: 0.5rem 1rem;
+  font-size: 0.875rem;
+  font-weight: 600;
+  border: none;
+  border-radius: 0.5rem;
+  cursor: pointer;
+  transition: background-color 0.2s;
+}
+
+.editButton {
+  background-color: #3b82f6; /* bleu */
+  color: white;
+}
+
+.editButton:hover {
+  background-color: #2563eb;
+}
+
+.deleteButton {
+  background-color: #e63946; /* rouge vif */
+  color: white;
+}
+
+.deleteButton:hover {
+  background-color: #c32b36;
+}
+
+/* Formulaire d’ajout ou d’édition */
+.formCard {
+  background-color: #f9f9f9;
+  border-radius: 0.75rem;
+  padding: 1.5rem;
+  margin-bottom: 1.5rem;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.05);
+}
+
+.formTitle {
+  font-size: 1.25rem;
+  font-weight: 600;
+  margin-bottom: 1rem;
+  color: #4f46e5; /* violet d’accent */
+}
+
+.label {
+  display: block;
+  font-size: 0.9rem;
+  font-weight: 500;
+  margin-bottom: 0.25rem;
+  color: #374151; /* gris foncé */
+}
+
+.input,
+.select {
+  width: 100%;
+  padding: 0.5rem;
+  font-size: 0.95rem;
+  border: 1px solid #d1d5db; /* gris clair */
+  border-radius: 0.375rem;
+  margin-bottom: 1rem;
+}
+
+.select {
+  background-color: white;
+}
+
+.input:focus,
+.select:focus {
+  outline: none;
+  border-color: #4f46e5; /* violet */
+  box-shadow: 0 0 0 1px #4f46e5;
+}
+
+.formActions {
+  display: flex;
+  gap: 0.5rem;
+  margin-top: 1rem;
+  justify-content: flex-end;
+}
+
+.saveButton,
+.cancelButton {
+  padding: 0.5rem 1.25rem;
+  font-size: 0.9rem;
+  font-weight: 600;
+  border: none;
+  border-radius: 0.5rem;
+  cursor: pointer;
+  transition: background-color 0.2s;
+}
+
+.saveButton {
+  background-color: #10b981; /* vert */
+  color: white;
+}
+
+.saveButton:hover {
+  background-color: #059669;
+}
+
+.cancelButton {
+  background-color: #9ca3af; /* gris moyen */
+  color: white;
+}
+
+.cancelButton:hover {
+  background-color: #6b7280;
+}
+
+/* Adaptation mobile (facultatif) */
+@media (max-width: 600px) {
+  .container {
+    padding: 0.5rem;
+  }
+  .card {
+    padding: 1rem;
+  }
+  .formCard {
+    padding: 1rem;
+  }
+}

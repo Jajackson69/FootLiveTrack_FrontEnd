@@ -1,16 +1,14 @@
 import React, { useContext, useEffect } from 'react';
 import Layout from '../components/Layout';
 import { AuthContext } from '../context/AuthContext';
-import BalanceCard from '../components/BalanceCard';
-import PaymentMethodsManager from '../components/PaymentMethodsManager';
 import styles from './AccountPage.module.css';
+import {Link} from "react-router-dom";
 
 const AccountPage = () => {
-    const { user, token, isAuthenticated, fetchUserData } = useContext(AuthContext);
+    const { user, token, isAuthenticated, fetchUserData, logout } = useContext(AuthContext);
 
     const userIsLoggedIn = isAuthenticated || !!token || !!sessionStorage.getItem('authToken');
 
-    // 🔁 Recharge les données utilisateur si connecté mais user manquant
     useEffect(() => {
         if (userIsLoggedIn && !user && typeof fetchUserData === 'function') {
             fetchUserData();
@@ -27,77 +25,62 @@ const AccountPage = () => {
         );
     }
 
+    const balance = user?.balance ?? 0;
+    const retrievable = user?.retrievableAmount ?? 0;
+
     return (
         <Layout>
-            <div className={styles.container}>
-                <h2 className={styles.title}>My Account</h2>
+            <div className={styles.darkContainer}>
 
-                {user ? (
-                    <div className={styles.profileCard}>
-                        <h3 className={styles.profileTitle}>Profile Information</h3>
-                        <div className={styles.profileGrid}>
-                            <div className={styles.profileItem}>
-                                <p className={styles.profileLabel}>Name</p>
-                                <p className={styles.profileValue}>
-                                    {user.firstName || user.name || ''} {user.lastName || ''}
-                                </p>
-                            </div>
-                            <div className={styles.profileItem}>
-                                <p className={styles.profileLabel}>Email</p>
-                                <p className={styles.profileValue}>{user.email || ''}</p>
-                            </div>
-                            <div className={styles.profileItem}>
-                                <p className={styles.profileLabel}>Account Status</p>
-                                <p className={styles.profileValue + ' ' + styles.statusIndicator}>
-                                    <span className={styles.statusDot}></span>
-                                    Active
-                                </p>
-                            </div>
-                            <div className={styles.profileItem}>
-                                <p className={styles.profileLabel}>Member Since</p>
-                                <p className={styles.profileValue}>{new Date().toLocaleDateString()}</p>
-                            </div>
-                        </div>
-                        <div className={styles.profileActions}>
-                            <button className={styles.editButton}>
-                                Edit Profile
-                            </button>
-                        </div>
-                    </div>
-                ) : (
-                    <div className={styles.profileCard}>
-                        <h3 className={styles.profileTitle}>Profile Information</h3>
-                        <p>Loading user information...</p>
-                        <button
-                            className={styles.editButton}
-                            onClick={() => fetchUserData?.()}
-                        >
-                            Refresh
-                        </button>
-                    </div>
-                )}
+                <div className={styles.header}>
+                    <h1 className={styles.title}>My account</h1>
 
-                <div className={styles.gridContainer}>
-                    <div>
-                        <BalanceCard />
-                        <div className={styles.historyCard}>
-                            <h3 className={styles.cardTitle}>Betting History</h3>
-                            <p className={styles.cardDescription}>View your past bets and results</p>
-                            <button className={styles.historyButton}>
-                                View History
-                            </button>
-                        </div>
+                </div>
+
+
+                <div className={styles.balanceSection}>
+                    <div className={styles.balanceAmount}>{balance}€</div>
+                    <div className={styles.retrievableText}>
+                        Amount retrievable : {retrievable.toFixed(2)}€
                     </div>
-                    <div>
-                        <PaymentMethodsManager />
-                        <div className={styles.securityCard}>
-                            <h3 className={styles.cardTitle}>Account Security</h3>
-                            <p className={styles.cardDescription}>Manage your password and security settings</p>
-                            <button className={styles.securityButton}>
-                                Security Settings
-                            </button>
-                        </div>
+                    <div className={styles.balanceActions}>
+                        <button className={styles.retrieveButton}>Retrieve</button>
+                        <button className={styles.depositButton}>Deposit</button>
                     </div>
+                </div>
+
+
+                <div className={styles.menuSection}>
+                    <h2 className={styles.menuTitle}>Manage my account</h2>
+                    <ul className={styles.menuList}>
+                        <li className={styles.menuItem}>
+                            <Link to="/profile" className={styles.menuLink}>
+                                My profile
+                            </Link>
+                        </li>
+                        <li className={styles.menuItem}>
+                            <Link to="/payment-methods" className={styles.menuLink}>
+                                Payment methods
+                            </Link>
+                        </li>
+                        <li className={styles.menuItem}>
+                            <Link to="/bets" className={styles.menuLink}>
+                                My operations
+                            </Link>
+                        </li>
+                        <li className={styles.menuItem}>
+                            <Link to="/documents" className={styles.menuLink}>
+                                My documents
+                            </Link>
+                        </li>
+                    </ul>
+                </div>
+
+
+                <div className={styles.disconnectSection}>
+                    <button className={styles.disconnectButton} onClick={logout}>
+                        Disconnect
+                    </button>
                 </div>
             </div>
         </Layout>
