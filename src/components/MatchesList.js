@@ -1,13 +1,32 @@
 import React, { useEffect, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { fetchMatches, fetchLiveMatches } from '../services/api';
 import { Client } from '@stomp/stompjs';
 import SockJS from 'sockjs-client';
+import { format } from 'date-fns';
+import { enUS } from 'date-fns/locale';
+import styles from '../pages/MatchesPage.module.css';
+
+const getTeamLogo = (teamName) => {
+    const teamLogos = {
+        'paris sg': '/teams/psg-logo.png',
+        'psg': '/teams/psg-logo.png',
+        'paris saint-germain': '/teams/psg-logo.png',
+        'marseille': '/teams/OM-logo.png',
+        'olympique de marseille': '/teams/OM-logo.png',
+        'om': '/teams/OM-logo.png'
+    };
+
+    const normalizedTeamName = teamName.toLowerCase().trim();
+    return teamLogos[normalizedTeamName] || '/teams/default.png';
+};
 
 const MatchesList = ({ showLiveOnly = false }) => {
     const [matches, setMatches] = useState([]);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState(null);
     const [connection, setConnection] = useState(null);
+    const navigate = useNavigate();
 
     useEffect(() => {
         // Fetch initial matches from database
@@ -92,52 +111,98 @@ const MatchesList = ({ showLiveOnly = false }) => {
         );
     }
 
+    // Grouper les matchs par date
+    const matchesByDate = matches.reduce((acc, match) => {
+        const date = format(new Date(match.matchTime), 'yyyy-MM-dd');
+        if (!acc[date]) {
+            acc[date] = [];
+        }
+        acc[date].push(match);
+        return acc;
+    }, {});
+
+    // Trier les dates
+    const sortedDates = Object.keys(matchesByDate).sort((a, b) => new Date(a) - new Date(b));
+
     return (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-            {matches.map((match) => (
-                <div key={match.id} className="bg-white rounded-2xl shadow overflow-hidden hover:shadow-lg transition-shadow cursor-pointer">
-                    <a href={`/matches/${match.id}`} className="block">
-                        <div className="h-40 relative">
-                            <img
-                                src={match.imageUrl || 'https://via.placeholder.com/400x160?text=Football+Match'}
-                                alt=""
-                                className="object-cover w-full h-full opacity-80"
-                            />
-                            <div className="absolute inset-0 bg-gradient-to-t from-black to-transparent p-4 flex flex-col justify-end">
-                                <span className="text-white font-bold">{match.team1 || match.homeTeam} vs {match.team2 || match.awayTeam}</span>
-                                <span className="text-gray-300 text-sm">{match.league} · {match.time || new Date(match.startTime).toLocaleString()}</span>
-                                {match.live && (
-                                    <span className="absolute top-4 right-4 bg-red-600 text-white px-2 py-1 rounded-full text-xs font-bold animate-pulse">
-                                        LIVE
+        <div className="max-w-4xl mx-auto px-4 py-4">
+            {sortedDates.map((date) => (
+                <div key={date} className="mb-8">
+                    <h2 className="text-xl font-bold text-gray-800 mb-4">
+                        {format(new Date(date), 'EEEE, MMMM d, yyyy', { locale: enUS })}
+                    </h2>
+                    <div className="space-y-4">
+                        {matchesByDate[date].map((match) => (
+                            <div key={match.id} className={styles.matchCard}>
+                                <div className={styles.matchHeader}>
+                                    <span className={styles.leagueName}>
+                                        {match.league || 'Ligue 1'}
+                                        {match.live && <span className={styles.liveBadge}>LIVE</span>}
                                     </span>
-                                )}
-                            </div>
-                        </div>
-                        <div className="p-4">
-                            <div className="flex justify-between items-center">
-                                <div>
-                                    <span className="font-bold">{match.homeScore || 0}</span>
-                                    <span className="mx-2">-</span>
-                                    <span className="font-bold">{match.awayScore || 0}</span>
+                                    <span className={styles.matchTime}>
+                                        {format(new Date(match.matchTime), 'HH:mm', { locale: enUS })}
+                                    </span>
                                 </div>
-                                <div className="text-sm text-gray-500">
-                                    {match.status || 'Upcoming'}
+                                
+                                <div className={styles.matchContent}>
+                                    <div className={styles.teamsContainer}>
+                                        <div className={styles.team}>
+                                            <img 
+                                                src={getTeamLogo(match.homeTeam)} 
+                                                alt={match.homeTeam}
+                                                className={styles.teamLogo}
+                                                onError={(e) => {
+                                                    e.target.onerror = null;
+                                                    e.target.src = '/teams/default.png';
+                                                }}
+                                            />
+                                            <span className={styles.teamName}>{match.homeTeam}</span>
+                                        </div>
+                                        
+                                        <div className={styles.vsContainer}>
+                                            <div className={styles.matchDate}>
+                                                {format(new Date(match.matchTime), 'MMM d, yyyy', { locale: enUS })}
+                                            </div>
+                                            <span className={styles.vs}>VS</span>
+                                        </div>
+                                        
+                                        <div className={styles.team}>
+                                            <img 
+                                                src={getTeamLogo(match.awayTeam)} 
+                                                alt={match.awayTeam}
+                                                className={styles.teamLogo}
+                                                onError={(e) => {
+                                                    e.target.onerror = null;
+                                                    e.target.src = '/teams/default.png';
+                                                }}
+                                            />
+                                            <span className={styles.teamName}>{match.awayTeam}</span>
+                                        </div>
+                                    </div>
+                                    
+                                    <div className={styles.oddsContainer}>
+                                        {[
+                                            { type: '1', odd: match.oddsHome || 1.5, label: '1' },
+                                            { type: 'X', odd: match.oddsDraw || 3.5, label: 'X' },
+                                            { type: '2', odd: match.oddsAway || 2.0, label: '2' }
+                                        ].map((item, i) => (
+                                            <div key={i} className={styles.oddButton}>
+                                                <div className={styles.oddLabel}>{item.label}</div>
+                                                <div className={styles.oddValue}>
+                                                    {typeof item.odd === 'number' ? item.odd.toFixed(2) : item.odd}
+                                                </div>
+                                            </div>
+                                        ))}
+                                    </div>
+                                    
+                                    <button 
+                                        className={styles.viewButton}
+                                        onClick={() => navigate(`/matches/${match.id}`)}
+                                    >
+                                        View Match
+                                    </button>
                                 </div>
                             </div>
-                        </div>
-                    </a>
-                    <div className="flex justify-around p-4 bg-yellow-300">
-                        {[match.odds1 || 1.5, match.oddsDraw || 3.5, match.odds2 || 2.0].map((odd, i) => (
-                            <button 
-                                key={i} 
-                                className="px-3 py-1 bg-white rounded hover:bg-gray-100 transition-colors"
-                                onClick={(e) => {
-                                    e.preventDefault();
-                                    window.location.href = `/matches/${match.id}`;
-                                }}
-                            >
-                                {typeof odd === 'number' ? odd.toFixed(2) : odd}
-                            </button>
                         ))}
                     </div>
                 </div>

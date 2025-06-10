@@ -1,0 +1,145 @@
+.matchCard {
+  background: white;
+  border-radius: 8px;
+  overflow: hidden;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+  margin-bottom: 16px;
+}
+
+.matchHeader {
+  background: #1a365d;
+  padding: 8px 12px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.leagueName {
+  color: white;
+  font-size: 14px;
+  font-weight: 500;
+}
+
+.matchTime {
+  color: white;
+  font-size: 12px;
+  opacity: 0.9;
+}
+
+.matchContent {
+  padding: 12px;
+}
+
+.teamsContainer {
+  display: flex;
+  align-items: center;
+  margin-bottom: 12px;
+}
+
+.team {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  flex: 1;
+}
+
+.teamLogo {
+  width: 40px;
+  height: 40px;
+  object-fit: contain;
+  margin-bottom: 4px;
+}
+
+.teamName {
+  font-size: 14px;
+  color: #2d3748;
+  text-align: center;
+  font-weight: 500;
+}
+
+.vsContainer {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  margin: 0 12px;
+}
+
+.vs {
+  font-size: 16px;
+  font-weight: bold;
+  color: #4a5568;
+}
+
+.matchDate {
+  font-size: 12px;
+  color: #718096;
+  margin-bottom: 4px;
+  white-space: nowrap;
+}
+
+.oddsContainer {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 12px;
+}
+
+.oddButton {
+  flex: 1;
+  background: #f7fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 4px;
+  padding: 8px 4px;
+  margin: 0 2px;
+  cursor: pointer;
+  transition: all 0.2s;
+  text-align: center;
+}
+
+.oddButton:hover {
+  background: #edf2f7;
+  border-color: #cbd5e0;
+}
+
+.oddValue {
+  font-weight: 600;
+  color: #2d3748;
+  font-size: 14px;
+}
+
+.oddLabel {
+  font-size: 10px;
+  color: #718096;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+.liveBadge {
+  background: #e53e3e;
+  color: white;
+  font-size: 10px;
+  font-weight: 600;
+  padding: 2px 6px;
+  border-radius: 10px;
+  margin-left: 8px;
+  display: inline-flex;
+  align-items: center;
+}
+
+.viewButton {
+  display: block;
+  width: 100%;
+  background: #1a365d;
+  color: white;
+  text-align: center;
+  padding: 8px;
+  font-size: 14px;
+  font-weight: 500;
+  border: none;
+  border-radius: 0 0 6px 6px;
+  cursor: pointer;
+  transition: background 0.2s;
+}
+
+.viewButton:hover {
+  background: #2c5282;
+}
