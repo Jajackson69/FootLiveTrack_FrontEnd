@@ -188,3 +188,66 @@
   width: 100%;
   cursor: pointer;
 }
+
+.totalGoalsPerTeamGroup {
+  margin-top: 1rem;
+}
+
+.totalGoalsPerTeamLabel {
+  font-size: 1rem;
+  font-weight: bold;
+  margin: 1rem 0 0.5rem 0;
+  color: #fff;
+}
+
+.teamsRow {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  margin: 1.5rem 0 1rem 0;
+}
+
+.teamBlock {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-width: 100px;
+}
+
+.teamImage {
+  width: 56px;
+  height: 56px;
+  object-fit: contain;
+  border-radius: 50%;
+  background: #fff;
+  margin-bottom: 0.5rem;
+  border: 2px solid #eee;
+}
+
+.teamName {
+  font-size: 1.1rem;
+  font-weight: bold;
+  color: #fff;
+  text-align: center;
+}
+
+.vsBlock {
+  font-size: 1.3rem;
+  font-weight: bold;
+  color: #fff;
+  margin: 0 1.5rem;
+}
+
+.potentialGain {
+  margin-bottom: 1rem;
+  font-size: 1.1rem;
+  color: #fff;
+  text-align: center;
+}
+
+.potentialGainValue {
+  color: #ffff00;
+  font-weight: bold;
+  font-size: 1.2rem;
+  margin-left: 0.5rem;
+}

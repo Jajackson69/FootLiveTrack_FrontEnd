@@ -2,7 +2,7 @@ import React from 'react';
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import { AuthProvider } from './context/AuthContext';
 import ProtectedRoute from './components/ProtectedRoute';
-
+import LeaderboardPage from './pages/LeaderboardPage';
 import LoginPage from './pages/LoginPage';
 import RegisterPage from './pages/RegisterPage';
 import RegistrationPage from './pages/RegistrationPage';
@@ -16,6 +16,9 @@ import ProfilePage from './pages/ProfilePage';
 import PaymentMethodsPage from "./pages/PaymentMethodsPage";
 import documentsPage from "./pages/DocumentsPage";
 import DocumentsPage from "./pages/DocumentsPage";
+import AdminDashboard from './pages/AdminDashboard';
+import AdminMatchesPage from './pages/AdminMatchesPage';
+import AdminBetsPage from './pages/AdminBetsPage';
 
 function App() {
     return (
@@ -85,6 +88,15 @@ function App() {
                         }
                     />
                     <Route
+                        path="/leaderboard"
+                        element={
+                            <ProtectedRoute>
+                                <LeaderboardPage />
+                            </ProtectedRoute>
+                        }
+                    />
+
+                    <Route
                         path="/bets"
                         element={
                             <ProtectedRoute>
@@ -97,6 +109,52 @@ function App() {
                         element={
                             <ProtectedRoute>
                                 <AccountPage />
+                            </ProtectedRoute>
+                        }
+                    />
+
+                    <Route
+                        path="/admin"
+                        element={
+                            <ProtectedRoute>
+                                {/* Only render AdminDashboard if user is admin */}
+                                {({ user }) =>
+                                    user && user.role && user.role.toLowerCase() === 'admin' ? (
+                                        <AdminDashboard />
+                                    ) : (
+                                        <Navigate to="/home" replace />
+                                    )
+                                }
+                            </ProtectedRoute>
+                        }
+                    />
+
+                    <Route
+                        path="/admin/matches"
+                        element={
+                            <ProtectedRoute>
+                                {({ user }) =>
+                                    user && user.role && user.role.toLowerCase() === 'admin' ? (
+                                        <AdminMatchesPage />
+                                    ) : (
+                                        <Navigate to="/home" replace />
+                                    )
+                                }
+                            </ProtectedRoute>
+                        }
+                    />
+
+                    <Route
+                        path="/admin/bets"
+                        element={
+                            <ProtectedRoute>
+                                {({ user }) =>
+                                    user && user.role && user.role.toLowerCase() === 'admin' ? (
+                                        <AdminBetsPage />
+                                    ) : (
+                                        <Navigate to="/home" replace />
+                                    )
+                                }
                             </ProtectedRoute>
                         }
                     />

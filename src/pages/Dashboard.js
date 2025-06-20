@@ -2,7 +2,7 @@
 import React, { useContext, useEffect, useState } from 'react';
 import Layout from '../components/Layout';
 import { AuthContext } from '../context/AuthContext';
-import { getBalance } from '../services/api';
+import { getBalance, getUserBets } from '../services/api';
 import BalanceCard from '../components/BalanceCard';
 import MatchesList from '../components/MatchesList';
 import styles from './Dashboard.module.css';
@@ -10,42 +10,48 @@ import styles from './Dashboard.module.css';
 export default function Dashboard() {
     const { user, isAuthenticated, loading, fetchUserData } = useContext(AuthContext);
     const [activeBets, setActiveBets] = useState(0);
-    const [notifications, setNotifications] = useState(3); // Placeholder
-    const [isRefreshing, setIsRefreshing] = useState(false);
+    const [wonBets, setWonBets] = useState(0);
+    const [lostBets, setLostBets] = useState(0);
 
-    // Function to refresh user data
-    const refreshUserData = async () => {
-        setIsRefreshing(true);
-        try {
-            await fetchUserData();
-        } catch (error) {
-            console.error('Error refreshing user data:', error);
-        } finally {
-            setIsRefreshing(false);
-        }
-    };
-
-    // Effect to fetch user data on component mount if needed
+    // Effect to fetch user data and bets on component mount if needed
     useEffect(() => {
-        if (isAuthenticated && !user) {
-            refreshUserData();
-        }
+        // Fetch bets for stats
+        const fetchBets = async () => {
+            if (isAuthenticated && user && user.id) {
+                try {
+                    const bets = await getUserBets(user.id);
+                    setActiveBets(bets.filter(bet => bet.status === 'PENDING' || bet.status === 'ACTIVE').length);
+                    setWonBets(bets.filter(bet => bet.status === 'WON').length);
+                    setLostBets(bets.filter(bet => bet.status === 'LOST').length);
+                } catch (e) {
+                    setActiveBets(0);
+                    setWonBets(0);
+                    setLostBets(0);
+                }
+            }
+        };
+        fetchBets();
     }, [isAuthenticated, user]);
 
     return (
         <Layout>
             <div className={styles.container}>
+                {isAuthenticated && user && (
+                    <h2 style={{
+                        marginBottom: 0,
+                        textAlign: 'center',
+                        fontFamily: 'cursive, "Comic Sans MS", "Brush Script MT", sans-serif',
+                        fontSize: '2.2rem',
+                        fontWeight: 700,
+                        color: '#444',
+                        letterSpacing: '1px',
+                        marginTop: '1.5rem'
+                    }}>
+                        Welcome, {user.firstName || (user.names && user.names[0]) || 'User'}
+                    </h2>
+                )}
                 <div className={styles.dashboardHeader}>
                     <h2 className={styles.title}>Dashboard</h2>
-                    {isAuthenticated && (
-                        <button 
-                            onClick={refreshUserData} 
-                            className={styles.refreshButton}
-                            disabled={isRefreshing || loading}
-                        >
-                            {isRefreshing ? 'Refreshing...' : 'Refresh Data'}
-                        </button>
-                    )}
                 </div>
                 
                 {!isAuthenticated && (
@@ -63,24 +69,24 @@ export default function Dashboard() {
                 <div className={styles.gridContainer}>
                     {/* Left column - Balance and Stats */}
                     <div className={styles.leftColumn}>
-                        <BalanceCard />
-                        
+                        <BalanceCard hideWelcome={true} />
+
                         <div className={styles.activeBetsCard}>
                             <h3 className={styles.cardTitle}>Active Bets</h3>
                             <div className={styles.statsContainer}>
                                 <p className={styles.statNumber}>{activeBets}</p>
                                 <span className={styles.statLabel}>bets</span>
                             </div>
-                            <p className={styles.cardDescription}>You have no active bets at the moment</p>
+                            <p className={styles.cardDescription}>You have {activeBets === 0 ? 'no' : activeBets} active bet{activeBets === 1 ? '' : 's'} at the moment</p>
                         </div>
                         
-                        <div className={styles.notificationsCard}>
-                            <h3 className={styles.cardTitle}>Notifications</h3>
+                        <div style={{ background: '#f3f4f6', color: '#111', borderRadius: '1rem', padding: '2rem', boxShadow: '0 10px 15px -3px rgba(0,0,0,0.1), 0 4px 6px -2px rgba(0,0,0,0.05)', marginTop: '1rem' }}>
+                            <h3 className={styles.cardTitle} style={{ color: '#111' }}>Bet Results</h3>
                             <div className={styles.statsContainer}>
-                                <p className={styles.statNumber}>{notifications}</p>
-                                <span className={styles.statLabel}>unread</span>
+                                <span style={{ color: '#4caf50', fontWeight: 'bold', marginRight: 16 }}>Won: {wonBets}</span>
+                                <span style={{ color: '#e63946', fontWeight: 'bold' }}>Lost: {lostBets}</span>
                             </div>
-                            <p className={styles.cardDescription}>Check your latest updates</p>
+                            <p className={styles.cardDescription} style={{ color: '#333' }}>Total finished bets: {wonBets + lostBets}</p>
                         </div>
                     </div>
                     

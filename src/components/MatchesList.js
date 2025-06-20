@@ -6,20 +6,9 @@ import SockJS from 'sockjs-client';
 import { format } from 'date-fns';
 import { enUS } from 'date-fns/locale';
 import styles from '../pages/MatchesPage.module.css';
+import { teamImages, defaultImage } from '../data/teamImages';
 
-const getTeamLogo = (teamName) => {
-    const teamLogos = {
-        'paris sg': '/teams/psg-logo.png',
-        'psg': '/teams/psg-logo.png',
-        'paris saint-germain': '/teams/psg-logo.png',
-        'marseille': '/teams/OM-logo.png',
-        'olympique de marseille': '/teams/OM-logo.png',
-        'om': '/teams/OM-logo.png'
-    };
-
-    const normalizedTeamName = teamName.toLowerCase().trim();
-    return teamLogos[normalizedTeamName] || '/teams/default.png';
-};
+const getTeamImage = (teamName) => teamImages[teamName] || defaultImage;
 
 const MatchesList = ({ showLiveOnly = false }) => {
     const [matches, setMatches] = useState([]);
@@ -28,6 +17,12 @@ const MatchesList = ({ showLiveOnly = false }) => {
     const [connection, setConnection] = useState(null);
     const navigate = useNavigate();
 
+    // Helper to check if a match is not finished
+    const isNotFinished = match =>
+        match.status && typeof match.status === 'string'
+            ? match.status.toUpperCase() !== 'FINISHED'
+            : true;
+
     useEffect(() => {
         // Fetch initial matches from database
         const loadMatches = async () => {
@@ -35,7 +30,7 @@ const MatchesList = ({ showLiveOnly = false }) => {
                 setLoading(true);
                 setError(null);
                 const data = showLiveOnly ? await fetchLiveMatches() : await fetchMatches();
-                setMatches(data);
+                setMatches(Array.isArray(data) ? data.filter(isNotFinished) : []);
             } catch (error) {
                 console.error('Failed to load matches:', error);
                 setError('Failed to load matches. Please try again later.');
@@ -55,15 +50,17 @@ const MatchesList = ({ showLiveOnly = false }) => {
                 stompClient.subscribe('/topic/matches', (message) => {
                     if (message.body) {
                         const updatedMatch = JSON.parse(message.body);
+                        console.log('WebSocket update received:', updatedMatch); // Debug log
                         setMatches((prevMatches) => {
-                            // Update the matches list with the new match data
-                            const updatedMatches = prevMatches.filter((match) => match.id !== updatedMatch.id);
-                            
-                            // Only add the match if it meets our filter criteria
-                            if (!showLiveOnly || updatedMatch.live) {
-                                return [...updatedMatches, updatedMatch];
+                            let newMatches = prevMatches.map((match) =>
+                                match.id === updatedMatch.id ? updatedMatch : match
+                            );
+                            // Remove finished matches robustly
+                            newMatches = newMatches.filter(isNotFinished);
+                            if (showLiveOnly) {
+                                newMatches = newMatches.filter(m => m.live);
                             }
-                            return updatedMatches;
+                            return newMatches;
                         });
                     }
                 });
@@ -148,33 +145,34 @@ const MatchesList = ({ showLiveOnly = false }) => {
                                     <div className={styles.teamsContainer}>
                                         <div className={styles.team}>
                                             <img 
-                                                src={getTeamLogo(match.homeTeam)} 
+                                                src={getTeamImage(match.homeTeam)} 
                                                 alt={match.homeTeam}
                                                 className={styles.teamLogo}
-                                                onError={(e) => {
-                                                    e.target.onerror = null;
-                                                    e.target.src = '/teams/default.png';
-                                                }}
                                             />
                                             <span className={styles.teamName}>{match.homeTeam}</span>
                                         </div>
                                         
                                         <div className={styles.vsContainer}>
-                                            <div className={styles.matchDate}>
-                                                {format(new Date(match.matchTime), 'MMM d, yyyy', { locale: enUS })}
-                                            </div>
-                                            <span className={styles.vs}>VS</span>
+                                            {match.live ? (
+                                                <div className={styles.liveCenter}>
+                                                    <span className={styles.score}>{(match.homeScore ?? 0)} - {(match.awayScore ?? 0)}</span>
+                                                    <span className={styles.minute}>{match.currentMinute ?? 0}′</span>
+                                                </div>
+                                            ) : (
+                                                <>
+                                                    <div className={styles.matchDate}>
+                                                        {format(new Date(match.matchTime), 'MMM d, yyyy', { locale: enUS })}
+                                                    </div>
+                                                    <span className={styles.vs}>VS</span>
+                                                </>
+                                            )}
                                         </div>
                                         
                                         <div className={styles.team}>
                                             <img 
-                                                src={getTeamLogo(match.awayTeam)} 
+                                                src={getTeamImage(match.awayTeam)} 
                                                 alt={match.awayTeam}
                                                 className={styles.teamLogo}
-                                                onError={(e) => {
-                                                    e.target.onerror = null;
-                                                    e.target.src = '/teams/default.png';
-                                                }}
                                             />
                                             <span className={styles.teamName}>{match.awayTeam}</span>
                                         </div>

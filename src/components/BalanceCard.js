@@ -49,7 +49,7 @@ const BalanceCard = () => {
                 }
             } catch (error) {
                 console.error('Error fetching user data:', error);
-                setError('Failed to load your account information. Please try again later.');
+                setError('');
             } finally {
                 setIsLoading(false);
             }
@@ -142,12 +142,6 @@ const BalanceCard = () => {
                     {showAddFunds ? 'Cancel' : 'Add Funds'}
                 </button>
             </div>
-            
-            {error && (
-                <div className="bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded-lg mb-4">
-                    {error}
-                </div>
-            )}
             
             {success && (
                 <div className="bg-green-100 border border-green-400 text-green-700 px-4 py-3 rounded-lg mb-4">

@@ -258,7 +258,8 @@ export const deleteMatch = async (id) => {
         return response.data;
     } catch (error) {
         console.error(`Error deleting match with ID ${id}`, error);
-        throw error;
+        // Forward backend error message if available
+        throw error.response?.data?.message || error;
     }
 };
 
@@ -335,6 +336,13 @@ export const getPaymentMethodById = async (id) => {
 };
 
 // Bet APIs
+/**
+ * Place a bet (Match Result or Total Goals)
+ * @param {Object} betData - Bet data to send to backend
+ *   For Match Result: { matchId, betType: 'HOME_WIN'|'DRAW'|'AWAY_WIN', amount }
+ *   For Total Goals: { matchId, betType: 'TOTAL_GOALS', amount, totalGoalsValue, overUnderSelection }
+ * @returns {Promise<Object>} Bet response from backend
+ */
 export const placeBet = async (betData) => {
     try {
         const response = await axios.post(`${API_URL}/bets`, betData);
@@ -470,5 +478,26 @@ export const getUserProfile = async () => {
         enhancedError.code = error.code || (error.response ? 'API_ERROR' : 'NETWORK_ERROR');
         enhancedError.status = error.response?.status;
         throw enhancedError;
+    }
+};
+
+// Leaderboard API
+export const fetchLeaderboard = async () => {
+    try {
+        const response = await axios.get(`${API_URL}/leaderboard`);
+        return response.data;
+    } catch (error) {
+        console.error('Error fetching leaderboard', error);
+        throw error;
+    }
+};
+
+export const fetchAllBets = async () => {
+    try {
+        const response = await axios.get(`${API_URL}/bets/all`);
+        return response.data;
+    } catch (error) {
+        console.error('Error fetching all bets', error);
+        throw error;
     }
 };

@@ -39,12 +39,19 @@ export default function Navbar() {
         return location.pathname === path;
     };
     
-    const navLinks = [
-        { name: 'Dashboard', path: '/dashboard', icon: <FaTachometerAlt className="mr-2" /> },
-        { name: 'Matches', path: '/matches', icon: <FaFootball className="mr-2" /> },
-        { name: 'Account', path: '/account', icon: <FaUser className="mr-2" /> },
-        { name: 'Bets', path: '/bets', icon: <FaWallet className="mr-2" /> }
-    ];
+    const isAdmin = user && user.role && user.role.toLowerCase() === 'admin';
+    const navLinks = isAdmin
+        ? [
+            { name: 'Dashboard', path: '/admin', icon: <FaTachometerAlt className="mr-2" /> },
+            { name: 'Manage Matches', path: '/admin/matches', icon: <FaFootball className="mr-2" /> },
+            { name: 'All Bets', path: '/admin/bets', icon: <FaWallet className="mr-2" /> }
+        ]
+        : [
+            { name: 'Dashboard', path: '/dashboard', icon: <FaTachometerAlt className="mr-2" /> },
+            { name: 'Matches', path: '/matches', icon: <FaFootball className="mr-2" /> },
+            { name: 'Account', path: '/account', icon: <FaUser className="mr-2" /> },
+            { name: 'Bets', path: '/bets', icon: <FaWallet className="mr-2" /> }
+        ];
     
     return (
         <nav className="bg-purple-800 text-white shadow-md">
@@ -52,7 +59,7 @@ export default function Navbar() {
                 <div className="flex items-center justify-between h-16">
                     {/* Left side - Logo */}
                     <div className="flex-shrink-0">
-                        <Link to={isAuthenticated ? '/home' : '/landing'} className="flex items-center">
+                        <Link to={isAuthenticated ? (isAdmin ? '/admin' : '/home') : '/landing'} className="flex items-center">
                             <span className="font-bold text-xl bg-purple-600 px-4 py-1 rounded-lg">FootLiveTrack</span>
                         </Link>
                     </div>

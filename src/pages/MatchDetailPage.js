@@ -4,6 +4,9 @@ import { FaPlus, FaTimes } from 'react-icons/fa';
 import { AuthContext } from '../context/AuthContext';
 import { getMatchById, getBalance, placeBet } from '../services/api';
 import styles from './MatchDetailPage.module.css';
+import { teamImages, defaultImage } from '../data/teamImages';
+import SockJS from 'sockjs-client';
+import { Client } from '@stomp/stompjs';
 
 const MatchDetailPage = () => {
     const { id } = useParams();
@@ -37,6 +40,33 @@ const MatchDetailPage = () => {
         };
 
         fetchData();
+
+        // WebSocket for live updates
+        const socket = new SockJS('http://localhost:8080/matches/socket');
+        const stompClient = new Client({
+            webSocketFactory: () => socket,
+            onConnect: () => {
+                stompClient.subscribe('/topic/matches', (message) => {
+                    if (message.body) {
+                        const updatedMatch = JSON.parse(message.body);
+                        if (updatedMatch.id && String(updatedMatch.id) === String(id)) {
+                            setMatch(updatedMatch);
+                        }
+                    }
+                });
+            },
+            onDisconnect: () => {
+                // Optionally handle disconnect
+            },
+            debug: (str) => {
+                // Optionally log debug info
+            },
+        });
+        stompClient.activate();
+
+        return () => {
+            stompClient.deactivate();
+        };
     }, [id, isAuthenticated, user]);
 
     const handleClose = () => {
@@ -55,26 +85,13 @@ const MatchDetailPage = () => {
         setBetAmount(e.target.value);
     };
 
-    const handlePlaceBet = async () => {
+    const handlePlaceBet = async (betData) => {
         if (!isAuthenticated) {
             navigate('/login');
             return;
         }
 
-        if (!selectedBet || !betAmount || betAmount <= 0) {
-            return;
-        }
-
         try {
-            const betData = {
-                userId: user.id,
-                matchId: match.id,
-                betType: selectedBet.type,
-                betValue: selectedBet.value,
-                odds: selectedBet.odds,
-                amount: parseFloat(betAmount)
-            };
-
             await placeBet(betData);
             
             // Update balance after bet is placed
@@ -92,6 +109,8 @@ const MatchDetailPage = () => {
         }
     };
 
+    const getTeamImage = (teamName) => teamImages[teamName] || defaultImage;
+
     if (loading) {
         return (
             <div className={styles.container}>
@@ -101,7 +120,7 @@ const MatchDetailPage = () => {
                     </button>
                     <div className={styles.balanceButton}>
                         <FaPlus className={styles.balanceIcon} />
-                        {balance}€
+                        {Number(balance).toFixed(2)}€
                     </div>
                 </div>
                 <div className="text-center py-8">Loading match details...</div>
@@ -118,7 +137,7 @@ const MatchDetailPage = () => {
                     </button>
                     <div className={styles.balanceButton}>
                         <FaPlus className={styles.balanceIcon} />
-                        {balance}€
+                        {Number(balance).toFixed(2)}€
                     </div>
                 </div>
                 <div className="text-center py-8 text-red-500">{error}</div>
@@ -135,7 +154,7 @@ const MatchDetailPage = () => {
                     </button>
                     <div className={styles.balanceButton}>
                         <FaPlus className={styles.balanceIcon} />
-                        {balance}€
+                        {Number(balance).toFixed(2)}€
                     </div>
                 </div>
                 <div className="text-center py-8">Match not found</div>
@@ -151,11 +170,30 @@ const MatchDetailPage = () => {
     const isLive = status === 'LIVE';
     const currentMinute = match.currentMinute || 0;
 
+    // Parse dynamic odds from backend JSON fields
+    let totalGoalsOdds = [];
+    let totalGoalsPerTeam = { home: [], away: [] };
+    try {
+        if (match.totalGoalsOddsJson) {
+            const parsed = JSON.parse(match.totalGoalsOddsJson);
+            totalGoalsOdds = Object.entries(parsed).map(([line, odds]) => ({ line: parseFloat(line), odds: parseFloat(odds) }));
+        }
+        if (match.totalGoalsPerTeamOddsJson) {
+            const parsed = JSON.parse(match.totalGoalsPerTeamOddsJson);
+            totalGoalsPerTeam = {
+                home: parsed.home ? Object.entries(parsed.home).map(([line, odds]) => ({ line: parseFloat(line), odds: parseFloat(odds) })) : [],
+                away: parsed.away ? Object.entries(parsed.away).map(([line, odds]) => ({ line: parseFloat(line), odds: parseFloat(odds) })) : []
+            };
+        }
+    } catch (e) {
+        // fallback to empty if parsing fails
+    }
+
     // Generate some sample odds for the UI
-    const matchOdds = match.odds || {
-        homeWin: 1.70,
-        draw: 3.45,
-        awayWin: 2.20,
+    const matchOdds = {
+        homeWin: match.oddsHome || 1.70,
+        draw: match.oddsDraw || 3.45,
+        awayWin: match.oddsAway || 2.20,
         exactScores: [
             { score: '1-0', odds: 6.50 },
             { score: '2-0', odds: 8.75 },
@@ -166,7 +204,9 @@ const MatchDetailPage = () => {
             { score: '0-1', odds: 7.25 },
             { score: '0-2', odds: 11.50 },
             { score: '1-2', odds: 8.00 }
-        ]
+        ],
+        totalGoals: totalGoalsOdds,
+        totalGoalsPerTeam: totalGoalsPerTeam
     };
 
     return (
@@ -177,7 +217,20 @@ const MatchDetailPage = () => {
                 </button>
                 <div className={styles.balanceButton}>
                     <FaPlus className={styles.balanceIcon} />
-                    {balance}€
+                    {Number(balance).toFixed(2)}€
+                </div>
+            </div>
+
+            {/* Team images and names */}
+            <div className={styles.teamsRow}>
+                <div className={styles.teamBlock}>
+                    <img src={getTeamImage(homeTeam.name || match.homeTeam)} alt={homeTeam.name} className={styles.teamImage} />
+                    <div className={styles.teamName}>{homeTeam.name || match.homeTeam}</div>
+                </div>
+                <div className={styles.vsBlock}>vs</div>
+                <div className={styles.teamBlock}>
+                    <img src={getTeamImage(awayTeam.name || match.awayTeam)} alt={awayTeam.name} className={styles.teamImage} />
+                    <div className={styles.teamName}>{awayTeam.name || match.awayTeam}</div>
                 </div>
             </div>
 
@@ -186,7 +239,7 @@ const MatchDetailPage = () => {
                     <div className={styles.minute}>{currentMinute}′</div>
                 )}
                 <div className={styles.score}>
-                    {homeTeam.name} {homeScore} - {awayScore} {awayTeam.name}
+                    {homeScore} - {awayScore}
                 </div>
             </div>
 
@@ -231,6 +284,80 @@ const MatchDetailPage = () => {
                         ))}
                     </div>
                 </div>
+
+                {/* Total Goals (Over/Under) Section */}
+                <div className={styles.totalGoalsContainer} style={{ marginTop: 32 }}>
+                    <div className={styles.totalGoalsHeader}>Total Goals (Over/Under)</div>
+                    <div className={styles.totalGoalsGrid}>
+                        {matchOdds.totalGoals.map((goalOption, idx) => (
+                            <React.Fragment key={goalOption.line}>
+                                <div
+                                    className={styles.totalGoalsOption}
+                                    onClick={() => handleBetSelection('TOTAL_GOALS_OVER', goalOption.line, goalOption.odds)}
+                                >
+                                    <div className={styles.totalGoalsLabel}>Over {goalOption.line}</div>
+                                    <div className={styles.totalGoalsOdds}>{goalOption.odds.toFixed(2)}</div>
+                                </div>
+                                <div
+                                    className={styles.totalGoalsOption}
+                                    onClick={() => handleBetSelection('TOTAL_GOALS_UNDER', goalOption.line, goalOption.odds)}
+                                >
+                                    <div className={styles.totalGoalsLabel}>Under {goalOption.line}</div>
+                                    <div className={styles.totalGoalsOdds}>{goalOption.odds.toFixed(2)}</div>
+                                </div>
+                            </React.Fragment>
+                        ))}
+                    </div>
+                </div>
+
+                {/* Total Goals Per Team Section */}
+                <div className={styles.totalGoalsContainer} style={{ marginTop: 32 }}>
+                    <div className={styles.totalGoalsHeader}>Total Goals Per Team</div>
+                    <div className={styles.totalGoalsPerTeamGroup}>
+                        <div className={styles.totalGoalsPerTeamLabel}>{homeTeam.name} Goals</div>
+                        <div className={styles.totalGoalsGrid}>
+                            {matchOdds.totalGoalsPerTeam.home.map((goalOption, idx) => (
+                                <React.Fragment key={goalOption.line}>
+                                    <div
+                                        className={styles.totalGoalsOption}
+                                        onClick={() => handleBetSelection('TOTAL_GOALS_TEAM_OVER_HOME', goalOption.line, goalOption.odds)}
+                                    >
+                                        <div className={styles.totalGoalsLabel}>Over {goalOption.line}</div>
+                                        <div className={styles.totalGoalsOdds}>{goalOption.odds.toFixed(2)}</div>
+                                    </div>
+                                    <div
+                                        className={styles.totalGoalsOption}
+                                        onClick={() => handleBetSelection('TOTAL_GOALS_TEAM_UNDER_HOME', goalOption.line, goalOption.odds)}
+                                    >
+                                        <div className={styles.totalGoalsLabel}>Under {goalOption.line}</div>
+                                        <div className={styles.totalGoalsOdds}>{goalOption.odds.toFixed(2)}</div>
+                                    </div>
+                                </React.Fragment>
+                            ))}
+                        </div>
+                        <div className={styles.totalGoalsPerTeamLabel}>{awayTeam.name} Goals</div>
+                        <div className={styles.totalGoalsGrid}>
+                            {matchOdds.totalGoalsPerTeam.away.map((goalOption, idx) => (
+                                <React.Fragment key={goalOption.line}>
+                                    <div
+                                        className={styles.totalGoalsOption}
+                                        onClick={() => handleBetSelection('TOTAL_GOALS_TEAM_OVER_AWAY', goalOption.line, goalOption.odds)}
+                                    >
+                                        <div className={styles.totalGoalsLabel}>Over {goalOption.line}</div>
+                                        <div className={styles.totalGoalsOdds}>{goalOption.odds.toFixed(2)}</div>
+                                    </div>
+                                    <div
+                                        className={styles.totalGoalsOption}
+                                        onClick={() => handleBetSelection('TOTAL_GOALS_TEAM_UNDER_AWAY', goalOption.line, goalOption.odds)}
+                                    >
+                                        <div className={styles.totalGoalsLabel}>Under {goalOption.line}</div>
+                                        <div className={styles.totalGoalsOdds}>{goalOption.odds.toFixed(2)}</div>
+                                    </div>
+                                </React.Fragment>
+                            ))}
+                        </div>
+                    </div>
+                </div>
             </div>
 
             {selectedBet && (
@@ -240,9 +367,13 @@ const MatchDetailPage = () => {
                             {selectedBet.type === 'MATCH_RESULT' ? (
                                 selectedBet.value === 'HOME_WIN' ? homeTeam.name :
                                 selectedBet.value === 'DRAW' ? 'Draw' : awayTeam.name
-                            ) : (
+                            ) : selectedBet.type === 'EXACT_SCORE' ? (
                                 `Score ${selectedBet.value}`
-                            )}
+                            ) : selectedBet.type.startsWith('TOTAL_GOALS_TEAM') ? (
+                                `${selectedBet.type.includes('OVER') ? 'Over' : 'Under'} ${selectedBet.value} Goals (${selectedBet.type.includes('HOME') ? homeTeam.name : awayTeam.name})`
+                            ) : selectedBet.type.startsWith('TOTAL_GOALS') ? (
+                                `${selectedBet.type === 'TOTAL_GOALS_OVER' ? 'Over' : 'Under'} ${selectedBet.value} Goals`
+                            ) : null}
                         </div>
                         <div className={styles.selectedBetOdds}>{selectedBet.odds.toFixed(2)}</div>
                     </div>
@@ -258,9 +389,52 @@ const MatchDetailPage = () => {
                         />
                     </div>
 
+                    {/* Show potential gain if betAmount is valid */}
+                    {betAmount && !isNaN(betAmount) && parseFloat(betAmount) > 0 && (
+                        <div className={styles.potentialGain}>
+                            Potential Winnings: <span className={styles.potentialGainValue}>€{(parseFloat(betAmount) * selectedBet.odds).toFixed(2)}</span>
+                        </div>
+                    )}
+
                     <button 
                         className={styles.placeBetButton}
-                        onClick={handlePlaceBet}
+                        onClick={async () => {
+                            if (!betAmount || betAmount <= 0) return;
+                            // Build correct betData for backend
+                            let betData;
+                            if (selectedBet.type === 'MATCH_RESULT') {
+                                betData = {
+                                    matchId: match.id,
+                                    betType: selectedBet.value,
+                                    amount: parseFloat(betAmount)
+                                };
+                            } else if (selectedBet.type === 'EXACT_SCORE') {
+                                betData = {
+                                    matchId: match.id,
+                                    betType: 'EXACT_SCORE',
+                                    exactScore: selectedBet.value,
+                                    amount: parseFloat(betAmount)
+                                };
+                            } else if (selectedBet.type.startsWith('TOTAL_GOALS_TEAM')) {
+                                betData = {
+                                    matchId: match.id,
+                                    betType: 'TOTAL_GOALS_TEAM',
+                                    team: selectedBet.type.includes('HOME') ? 'HOME' : 'AWAY',
+                                    totalGoalsValue: parseFloat(selectedBet.value),
+                                    overUnderSelection: selectedBet.type.includes('OVER') ? 'OVER' : 'UNDER',
+                                    amount: parseFloat(betAmount)
+                                };
+                            } else if (selectedBet.type.startsWith('TOTAL_GOALS')) {
+                                betData = {
+                                    matchId: match.id,
+                                    betType: 'TOTAL_GOALS',
+                                    totalGoalsValue: parseFloat(selectedBet.value),
+                                    overUnderSelection: selectedBet.type === 'TOTAL_GOALS_OVER' ? 'OVER' : 'UNDER',
+                                    amount: parseFloat(betAmount)
+                                };
+                            }
+                            await handlePlaceBet(betData);
+                        }}
                         disabled={!betAmount || betAmount <= 0}
                     >
                         Place Bet

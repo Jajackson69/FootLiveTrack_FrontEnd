@@ -117,3 +117,40 @@
   color: #4caf50;
   font-weight: bold;
 }
+
+.lostLabel {
+  color: #e63946;
+  font-weight: bold;
+  font-size: 0.95rem;
+  margin-bottom: 0.2rem;
+  text-align: center;
+}
+
+.lostGains {
+  color: #e63946;
+  font-weight: bold;
+}
+
+/* Won styles */
+.wonLabel {
+  color: #4caf50;
+  font-weight: bold;
+  font-size: 0.95rem;
+  margin-bottom: 0.2rem;
+  text-align: center;
+}
+
+.wonGains {
+  color: #4caf50;
+  font-weight: bold;
+}
+
+.wonValue {
+  color: #4caf50;
+  font-weight: bold;
+}
+
+.lostValue {
+  color: #e63946;
+  font-weight: bold;
+}

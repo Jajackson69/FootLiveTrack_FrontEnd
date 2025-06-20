@@ -97,7 +97,7 @@ const ProfilePage = () => {
 
                     <div className={styles.row}>
                         <span className={styles.label}>Balance:</span>
-                        <span className={styles.value}>{profile.balance.toFixed(2)}€</span>
+                        <span className={styles.value}>{profile.balance}€</span>
                     </div>
                 </div>
 

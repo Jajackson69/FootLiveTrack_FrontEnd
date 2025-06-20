@@ -25,8 +25,12 @@ export default function LoginPage() {
         
         try {
             const data = await loginUser(email, password);
-            login(data.token);
-            navigate('/home');
+            login(data.token, data.user);
+            if (data.user && data.user.role && data.user.role.toLowerCase() === 'admin') {
+                navigate('/admin');
+            } else {
+                navigate('/home');
+            }
         } catch (e) {
             setError(e.response?.data?.message || 'Login failed. Please check your credentials.');
         } finally {

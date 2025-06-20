@@ -39,7 +39,7 @@ const AccountPage = () => {
 
 
                 <div className={styles.balanceSection}>
-                    <div className={styles.balanceAmount}>{balance}€</div>
+                    <div className={styles.balanceAmount}>{Number(balance).toFixed(2)}€</div>
                     <div className={styles.retrievableText}>
                         Amount retrievable : {retrievable.toFixed(2)}€
                     </div>

@@ -19,19 +19,27 @@ const HomePage = () => {
         setLoading(true);
         const matchesData = await getAllMatches();
         setMatches(matchesData);
-
-        if (isAuthenticated && user?.id) {
-          const balanceData = await getBalance(user.id);
-          setBalance(balanceData.balance || 0);
-        }
       } catch (error) {
-        console.error('Error fetching data:', error);
+        console.error('Error fetching matches:', error);
       } finally {
         setLoading(false);
       }
     };
-
     fetchData();
+  }, []);
+
+  useEffect(() => {
+    const fetchBalance = async () => {
+      if (isAuthenticated && user?.id) {
+        try {
+          const balanceData = await getBalance(user.id);
+          setBalance(balanceData.balance || 0);
+        } catch (error) {
+          setBalance(0);
+        }
+      }
+    };
+    fetchBalance();
   }, [isAuthenticated, user]);
 
   const handleMatchClick = (matchId) => {
@@ -73,7 +81,7 @@ const HomePage = () => {
             <div className={styles.headerRight}>
               <button className={styles.balanceButton} onClick={() => navigate('/account')}>
                 <FaWallet className={styles.balanceIcon} />
-                {balance}€
+                {typeof balance === 'string' ? balance : Number(balance).toFixed(2)}€
               </button>
               <button className={styles.iconButton} onClick={handleBetsClick}>
                 <FaCheck />
