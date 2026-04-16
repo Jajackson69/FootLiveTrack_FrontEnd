@@ -42,7 +42,7 @@ const MatchesList = ({ showLiveOnly = false }) => {
         loadMatches();
 
         // WebSocket connection for real-time updates
-        const socket = new SockJS('http://localhost:8080/matches/socket'); // WebSocket URL
+        const socket = new SockJS(`${process.env.REACT_APP_API_URL}/matches/socket`); // WebSocket URL
         const stompClient = new Client({
             webSocketFactory: () => socket,
             onConnect: () => {

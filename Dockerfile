@@ -19,6 +19,10 @@ RUN rm -rf /usr/share/nginx/html/*
 
 # copy build output
 COPY --from=builder /app/build /usr/share/nginx/html
+# copy teams logos
+COPY --from=builder /app/src/assets/teams /usr/share/nginx/html/teams
+# copy nginx config
+COPY nginx.conf /etc/nginx/conf.d/default.conf
 
 EXPOSE 80
 

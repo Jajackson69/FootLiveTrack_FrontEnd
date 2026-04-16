@@ -25,7 +25,7 @@ export default function LeaderboardList() {
 
         loadLeaderboard();
 
-        const socket = new SockJS('http://localhost:8080/leaderboard/socket');
+        const socket = new SockJS(`${process.env.REACT_APP_API_URL}/leaderboard/socket`);
         const stompClient = new Client({
             webSocketFactory: () => socket,
             onConnect: () => {

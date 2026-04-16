@@ -42,7 +42,7 @@ const MatchDetailPage = () => {
         fetchData();
 
         // WebSocket for live updates
-        const socket = new SockJS('http://localhost:8080/matches/socket');
+        const socket = new SockJS(`${process.env.REACT_APP_API_URL}/matches/socket`);
         const stompClient = new Client({
             webSocketFactory: () => socket,
             onConnect: () => {
